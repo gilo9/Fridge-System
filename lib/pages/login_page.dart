@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/routes.dart";
 
@@ -25,8 +26,8 @@ class _LoginPageState extends State<LoginPage> {
                 shaderCallback: (s) => LinearGradient(
                         colors: [Colors.indigo.shade900, Colors.cyan.shade100])
                     .createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
-                child:
-                    Icon(Icons.food_bank_outlined, size: 128, color: Colors.blueGrey)),
+                child: Icon(Icons.food_bank_outlined,
+                    size: 128, color: Colors.blueGrey)),
             SizedBox(height: 200),
             ElevatedButton(
               onPressed: () {
@@ -34,6 +35,43 @@ class _LoginPageState extends State<LoginPage> {
                 Navigator.of(context).pushNamed(Routes.qr);
               },
               child: Text("Login"),
+            ),
+            // TODO: Remove after test passed
+            SizedBox(height: 50),
+            ElevatedButton(
+              onPressed: () async {
+                InAppNotification.showMessage(context,
+                    msg: "Test DB Create Tables", color: Colors.lightBlueAccent);
+                final result = await SmartDatabase.createTable();
+
+                if (result && context.mounted) {
+                  InAppNotification.showMessage(context, msg: "Success");
+                }
+              },
+              child: Text("Test DB Create Tables"),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                InAppNotification.showMessage(context,
+                    msg: "Test DB Insert Data", color: Colors.lightBlueAccent);
+                final result = await SmartDatabase.insertData();
+
+                if (result && context.mounted) {
+                  InAppNotification.showMessage(context, msg: "Success");
+                }
+              },
+              child: Text("Test DB Insert Data"),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                InAppNotification.showMessage(context, msg: "Test DB Get Data", color: Colors.lightBlueAccent);
+                final result = await SmartDatabase.getData();
+
+                if (result.isNotEmpty && context.mounted) {
+                  InAppNotification.showMessage(context, msg: result);
+                }
+              },
+              child: Text("Test DB Get Data"),
             ),
           ],
         ),
