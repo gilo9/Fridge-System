@@ -4,7 +4,7 @@ abstract class SmartDatabase {
   // In Flutter: if method or attribute starts with '_' it is private
   static MySQLConnectionPool _getConnection() {
     return MySQLConnectionPool(
-      host: "<Your_IP_Here>",
+      host: "192.168.0.25",
       port: 3306,
       userName: "root",
       password: "root",
@@ -18,7 +18,7 @@ abstract class SmartDatabase {
 
     try {
       final results = await pool.execute(
-          "CREATE TABLE Users (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), age INT)");
+          "CREATE TABLE Users (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), age INT); CREATE TABLE Items (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), expiration DATE, inserted DATE, amount INT)");
     } finally {
       await pool.close();
     }
@@ -32,8 +32,8 @@ abstract class SmartDatabase {
 
     try {
       final results = await pool.execute(
-        "INSERT INTO Users (name, age) VALUES (:name, :age)",
-        {"name": "Account1", "age": 20},
+        "INSERT INTO Items (name, expiration, inserted, amount) VALUES (:name, :expiration, :inserted, :amount)",
+        {"name": "Steak", "expiration": "2025-02-26", "inserted": "2025-01-26", "amount": 20},
       );
       isSuccess = results.affectedRows > BigInt.from(0);
     } finally {

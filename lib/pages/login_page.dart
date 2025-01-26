@@ -37,6 +37,13 @@ class _LoginPageState extends State<LoginPage> {
               child: Text("Login"),
             ),
             // TODO: Remove after test passed
+            ElevatedButton(
+              onPressed: () {
+                InAppNotification.showMessage(context, msg: "Success");
+                Navigator.of(context).pushNamed(Routes.health);
+              },
+              child: Text("Health and Safety"),
+            ),
             SizedBox(height: 50),
             ElevatedButton(
               onPressed: () async {

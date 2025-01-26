@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 
 import "package:smart_fridge/pages/login_page.dart";
 import "package:smart_fridge/pages/qr_page.dart";
+import "package:smart_fridge/pages/healthsafety_page.dart";
 
 abstract class Routes {
   // Login & Register pages
@@ -10,6 +11,7 @@ abstract class Routes {
 
   // General pages
   static const qr = "/qr-page";
+  static const health = "/healthsafety-page";
 }
 
 final Map<String, WidgetBuilder> appRoutes = {
@@ -20,4 +22,6 @@ final Map<String, WidgetBuilder> appRoutes = {
 
   // General pages
   Routes.qr: (context) => const QrPage(),
+
+  Routes.health: (context) => const HealthSafetyPage(),
 };
