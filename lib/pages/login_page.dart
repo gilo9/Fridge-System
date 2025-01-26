@@ -66,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
                   "name": "Steak",
                   "expiration": "2025-02-26",
                   "inserted": "2025-01-26",
-                  "amount": 20
+                  "amount": 20,
                 });
 
                 if (result && context.mounted) {
@@ -79,7 +79,7 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () async {
                 InAppNotification.showMessage(context,
                     msg: "Test DB Get Data", color: Colors.lightBlueAccent);
-                final result = await SmartDatabase.getData(table: "Items");
+                final result = await SmartDatabase.getData(table: "Items", data: "*");
 
                 if (result.isNotEmpty && context.mounted) {
                   InAppNotification.showMessage(context, msg: result);

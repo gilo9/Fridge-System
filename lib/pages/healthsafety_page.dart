@@ -11,7 +11,7 @@ class HealthSafetyPage extends StatefulWidget {
 class _HealthSafetyPageState extends State<HealthSafetyPage> {
   String _result = "";
   void _reportGenerator() async {
-    final result = await SmartDatabase.getData(table: "Items");
+    final result = await SmartDatabase.getData(table: "Expired", data: "name,expiration,removal,amount");
     if (result.isNotEmpty && context.mounted) {
       setState(() {
         _result = result;

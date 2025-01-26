@@ -21,6 +21,7 @@ abstract class SmartDatabase {
       final results = await pool.execute("""
           CREATE TABLE Users (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), age INT); 
           CREATE TABLE Items (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), expiration DATE, inserted DATE, amount INT);
+          CREATE TABLE Expired (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), expiration DATE, removal DATE, amount INT); 
         """);
     } finally {
       await pool.close();
@@ -37,6 +38,7 @@ abstract class SmartDatabase {
     try {
       // Will transform keys to something like: ' :name, :age, ...'
       final keys = data.keys.map((k) => ":$k").join(",");
+
       final results =
           await pool.execute("INSERT INTO $table VALUES (NULL, $keys)", data);
       isSuccess = results.affectedRows > BigInt.from(0);
@@ -48,12 +50,18 @@ abstract class SmartDatabase {
   }
 
   // TODO: Add WHERE condition case
-  static Future<String> getData({required String table}) async {
+  // Added WHERE condition case - input as WHERE ...
+  static Future<String> getData({required String table, required String data, String? where}) async {
     String resultAsStr = "";
+    if (where == null){
+      where = "";
+    }
     final pool = _getConnection();
 
     try {
-      final results = await pool.execute("SELECT * FROM $table");
+      String request = "SELECT $data FROM $table $where";
+      print(request);
+      final results = await pool.execute(request);
 
       for (var row in results.rows) {
         resultAsStr += "${row.assoc()},\n";
