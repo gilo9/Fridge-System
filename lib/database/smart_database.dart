@@ -13,12 +13,15 @@ abstract class SmartDatabase {
     );
   }
 
+  // TODO: to be removed
   static Future<bool> createTable() async {
     final pool = _getConnection();
 
     try {
-      final results = await pool.execute(
-          "CREATE TABLE Users (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), age INT); CREATE TABLE Items (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), expiration DATE, inserted DATE, amount INT)");
+      final results = await pool.execute("""
+          CREATE TABLE Users (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), age INT); 
+          CREATE TABLE Items (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), expiration DATE, inserted DATE, amount INT);
+        """);
     } finally {
       await pool.close();
     }
@@ -26,15 +29,16 @@ abstract class SmartDatabase {
     return true;
   }
 
-  static Future<bool> insertData() async {
+  static Future<bool> insertData(
+      {required String table, required Map<String, dynamic> data}) async {
     bool isSuccess = false;
     final pool = _getConnection();
 
     try {
-      final results = await pool.execute(
-        "INSERT INTO Items (name, expiration, inserted, amount) VALUES (:name, :expiration, :inserted, :amount)",
-        {"name": "Steak", "expiration": "2025-02-26", "inserted": "2025-01-26", "amount": 20},
-      );
+      // Will transform keys to something like: ' :name, :age, ...'
+      final keys = data.keys.map((k) => ":$k").join(",");
+      final results =
+          await pool.execute("INSERT INTO $table VALUES (NULL, $keys)", data);
       isSuccess = results.affectedRows > BigInt.from(0);
     } finally {
       await pool.close();
@@ -43,16 +47,19 @@ abstract class SmartDatabase {
     return isSuccess;
   }
 
-  static Future<String> getData() async {
+  // TODO: Add WHERE condition case
+  static Future<String> getData({required String table}) async {
     String resultAsStr = "";
     final pool = _getConnection();
 
     try {
-      final results =
-          await pool.execute("SELECT * FROM Users WHERE Name = 'Account1'");
+      final results = await pool.execute("SELECT * FROM $table");
 
       for (var row in results.rows) {
-        resultAsStr += "${row.assoc()}\n";
+        resultAsStr += "${row.assoc()},\n";
+
+        // If want get item by column use:
+        // row.colByName(columnName)
       }
     } finally {
       await pool.close();

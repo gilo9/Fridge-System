@@ -1,9 +1,5 @@
-import "dart:convert";
-
 import "package:flutter/material.dart";
-import "package:crypto/crypto.dart";
 import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
 
 class HealthSafetyPage extends StatefulWidget {
   const HealthSafetyPage({super.key});
@@ -13,25 +9,14 @@ class HealthSafetyPage extends StatefulWidget {
 }
 
 class _HealthSafetyPageState extends State<HealthSafetyPage> {
-  String _token = "";
   String _result = "";
   void _reportGenerator() async {
-    final result = await SmartDatabase.getData();
+    final result = await SmartDatabase.getData(table: "Items");
     if (result.isNotEmpty && context.mounted) {
       setState(() {
         _result = result;
       });
     }
-  }
-
-  _jwtCreator(final String userId, final DateTime expiryDate) {
-    final jwt = {"userId": userId, "expiresAt": expiryDate.toIso8601String()};
-
-    final jwtJson = jsonEncode(jwt.toString());
-    final jwtBytes = utf8.encode(jwtJson);
-
-    final hash = sha256.convert(jwtBytes);
-    return hash.toString();
   }
 
   String inputText = "";
