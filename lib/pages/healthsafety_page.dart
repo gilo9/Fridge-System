@@ -10,12 +10,32 @@ class HealthSafetyPage extends StatefulWidget {
 
 class _HealthSafetyPageState extends State<HealthSafetyPage> {
   String _result = "";
-  void _reportGenerator() async {
-    final result = await SmartDatabase.getData(table: "Expired", data: "name,expiration,removal,amount");
-    if (result.isNotEmpty && context.mounted) {
+  void _reportGenerator(DateTime date) async {
+    String dateStr = date.toString();
+    dateStr= dateStr.substring(0,10);
+    final result = await SmartDatabase.getData(table: "Expired", data: "name,expiration,removal,amount", where: "WHERE expiration > '$dateStr'");
+    if (context.mounted) {
       setState(() {
         _result = result;
+
       });
+      print(result);
+    }
+  }
+
+  DateTime chosenDate = DateTime.now();
+
+  Future<void> _chooseDate(BuildContext context) async {
+    final DateTime? chosen = await showDatePicker(
+        context: context,
+        initialDate: chosenDate,
+        firstDate: DateTime(2015, 1),
+        lastDate: DateTime(2101));
+    if (chosen != null && chosenDate != chosen) {
+      setState(() {
+        chosenDate = chosen;
+      });
+      _reportGenerator(chosenDate);
     }
   }
 
@@ -35,9 +55,10 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
           children: <Widget>[
             ElevatedButton(
               onPressed: () async {
-                _reportGenerator();
+                _chooseDate(context);
+
               },
-              child: Text("Get Health and Safety Data"),
+              child: Text("Select Start Date"),
             ),
             Padding(
               padding: const EdgeInsets.only(left: 50, right: 50),
