@@ -1,0 +1,7 @@
+General support:
+    Do not forget to use `flutter pub get` command.
+
+Local Database testing:
+    There is a file exist: config.template.json,
+    Please duplicate it and rename to "config.json", and use your local databaseIp there. 
+    That file is set to 'ignored' in git.

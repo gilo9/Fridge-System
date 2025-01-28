@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/routes.dart";
 
@@ -62,12 +63,16 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () async {
                 InAppNotification.showMessage(context,
                     msg: "Test DB Insert Data", color: Colors.lightBlueAccent);
-                final result = await SmartDatabase.insertData(table: "Items", data: {
-                  "name": "Steak",
-                  "expiration": "2025-02-26",
-                  "inserted": "2025-01-26",
-                  "amount": 20,
-                });
+                final newFridgeItem = FridgeItem(
+                  id: 0,
+                  name: "Steak",
+                  expiration: DateTime(2025, 2, 26),
+                  inserted: DateTime(2025, 1, 26),
+                  amount: 20,
+                );
+
+                final result =
+                    await SmartDatabase.insertData(newFridgeItem);
 
                 if (result && context.mounted) {
                   InAppNotification.showMessage(context, msg: "Success");
@@ -79,10 +84,11 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () async {
                 InAppNotification.showMessage(context,
                     msg: "Test DB Get Data", color: Colors.lightBlueAccent);
-                final result = await SmartDatabase.getData(table: "Items", data: "*");
+                final items = await SmartDatabase.getData<FridgeItem>();
 
-                if (result.isNotEmpty && context.mounted) {
-                  InAppNotification.showMessage(context, msg: result);
+                if (items.isNotEmpty && context.mounted) {
+                  InAppNotification.showMessage(context,
+                      msg: items.map((f) => f.name).join(", "));
                 }
               },
               child: Text("Test DB Get Data"),
