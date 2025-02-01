@@ -3,15 +3,19 @@ import "package:mysql_client/mysql_client.dart";
 import "package:smart_fridge/configs/configs.dart";
 
 import "package:smart_fridge/models/base_db_model.dart";
+import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/models/user.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/expired_fridge_item.dart";
+import "package:smart_fridge/models/order.dart";
 
 abstract class SmartDatabase {
   static final Map<Type, String> _objectTables = {
     User: "Users",
     FridgeItem: "Items",
-    ExpiredFridgeItem: "Expired"
+    ExpiredFridgeItem: "Expired",
+    Order: "Orders",
+    CurrentOrder: "CurrentOrder"
   };
 
   static MySQLConnectionPool _getConnection() {
@@ -34,6 +38,9 @@ abstract class SmartDatabase {
           CREATE TABLE Users (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255)); 
           CREATE TABLE Items (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255), Expiration DATE, Inserted DATE, Amount INT);
           CREATE TABLE Expired (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255), Expiration DATE, Removal DATE, Amount INT); 
+          CREATE TABLE Orders (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, itemList LONGTEXT, orderDate DATE); 
+          CREATE TABLE CurrentOrder (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Item VARCHAR(225), Amount INT); 
+
         """);
     } finally {
       await pool.close();
@@ -69,6 +76,9 @@ abstract class SmartDatabase {
     if (T == User) return User.fromDb(row) as T;
     if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
     if (T == ExpiredFridgeItem) return ExpiredFridgeItem.fromDb(row) as T;
+    if (T == Order) return Order.fromDb(row) as T;
+    if (T == CurrentOrder) return CurrentOrder.fromDb(row) as T;
+
 
     // Error case
     throw ArgumentError();
