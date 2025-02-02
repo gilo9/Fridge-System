@@ -2,7 +2,6 @@ import "package:intl/intl.dart";
 import "package:flutter/material.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/current_order.dart";
-import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/routes.dart";
 
@@ -17,7 +16,6 @@ class _OrdersPageState extends State<OrdersPage> {
   List<Order> orders = [];
   List<CurrentOrder> currentOrder = [];
 
-
   @override
   void initState() {
     super.initState();
@@ -26,34 +24,24 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   void _getOrders() async {
-
-    final orders = await SmartDatabase.getData<Order>(
-      where: "",
-    );
-
+    final dbOrders = await SmartDatabase.getData<Order>();
     if (context.mounted) {
-      setState(() => this.orders = orders);
+      setState(() => orders = dbOrders);
       print("here $orders");
     }
   }
 
   void _getCurrentOrder() async {
-
-    final current = await SmartDatabase.getData<CurrentOrder>(
-      where: "",
-    );
-
+    final current = await SmartDatabase.getData<CurrentOrder>();
     if (context.mounted) {
-      setState(() => this.currentOrder = current);
+      setState(() => currentOrder = current);
       print("here $orders");
     }
   }
 
   List<String> _splitOrder(String items) {
     List<String> itemList = [];
-    if(items != ''){
-      itemList = items.split(',');
-    }
+    if (items != "") itemList = items.split(",");
     return itemList;
   }
 
@@ -64,40 +52,50 @@ class _OrdersPageState extends State<OrdersPage> {
       color: Colors.white70,
       child: SizedBox(
         width: 350,
-
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: 10),
-            Text("     Order#${order.id}", textAlign: TextAlign.left,style: TextStyle(
-              fontSize: 20.0,
-              fontWeight: FontWeight.w900,
-            ),),
-            Text("     ${_formatDate(order.orderDate)}", textAlign: TextAlign.left,
+            Text(
+              "Order#${order.id}",
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                fontSize: 20.0,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              _formatDate(order.orderDate),
+              textAlign: TextAlign.left,
               style: TextStyle(
                 fontSize: 15.0,
                 fontWeight: FontWeight.w500,
-              ),),
+              ),
+            ),
             Card(
               color: Colors.white54,
               child: SizedBox(
                 width: 350,
-                child:SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final item in _splitOrder(order.itemList)) Text("     $item", textAlign: TextAlign.left,style: TextStyle(
-                      fontSize: 17.0,
-                      fontWeight: FontWeight.w700,
-                    ),),
-                  ],
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final item in _splitOrder(order.itemList))
+                        Text(
+                          item,
+                          textAlign: TextAlign.left,
+                          style: TextStyle(
+                            fontSize: 17.0,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            ),
           ],
         ),
-
       ),
     );
   }
@@ -115,77 +113,88 @@ class _OrdersPageState extends State<OrdersPage> {
           mainAxisAlignment: MainAxisAlignment.start,
           children: <Widget>[
             SizedBox(
-              height: 120,
+                height: 140,
                 child: Column(
                   children: [
                     GestureDetector(
-                    onTap: () {
-                      Navigator.of(context).pushNamed(Routes.itemsorder);
-                    },
-                    child: Card(
-                      color: Colors.white70,
-                      child: SizedBox(
-                        width: 350,
-                        child: Column(
-                          children: [
-                            Card(
-                              color: Colors.white54,
+                      onTap: () {
+                        Navigator.of(context).pushNamed(Routes.itemsorder);
+                      },
+                      child: Card(
+                        color: Colors.white70,
+                        child: SizedBox(
+                          width: 350,
+                          child: Column(
+                            children: [
+                              Card(
+                                color: Colors.white54,
                                 child: SizedBox(
                                   width: 350,
                                   child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
-                                    Text("     Order #${orders.length}", textAlign: TextAlign.left,
-                                    style: TextStyle(
-                                      fontSize: 25.0,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                    ),
-                                    Text("     Your Order (${currentOrder.length} items)", textAlign: TextAlign.left,
-                                      style: TextStyle(
-                                        fontSize: 15.0,
-                                        fontWeight: FontWeight.w500,
+                                      Text(
+                                        "Order #${orders.length}",
+                                        textAlign: TextAlign.left,
+                                        style: TextStyle(
+                                          fontSize: 25.0,
+                                          fontWeight: FontWeight.w900,
+                                        ),
                                       ),
-                                    )
-                                    ]
-                                  )
-                                )
+                                      Text(
+                                        "Your Order (${currentOrder.length} items)",
+                                        textAlign: TextAlign.left,
+                                        style: TextStyle(
+                                          fontSize: 15.0,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            Card(
+                              Card(
                                 color: Colors.lightGreen,
                                 child: SizedBox(
                                   width: 300,
-                                  child:SingleChildScrollView(
+                                  child: SingleChildScrollView(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
                                       children: [
-                                        for (final item in currentOrder) Text("     ${item.item}: ${item.amount}", textAlign: TextAlign.left,style: TextStyle(
-                                    fontSize: 20.0,
-                                    fontWeight: FontWeight.w700,
-                                  ),),
+                                        for (final item in currentOrder)
+                                          Text(
+                                            "${item.item}: ${item.amount}",
+                                            textAlign: TextAlign.left,
+                                            style: TextStyle(
+                                              fontSize: 20.0,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   ),
                                 ),
                               ),
-
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    )
-    ),
+                    ),
                   ],
                 )),
             SizedBox(
-              height: 600,
+              height: 400,
               child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      for (final order in orders) _getItemCard(order),
-                      if (orders.isEmpty) Text("No Previous Orders")
-                    ],
-                  )),
-            )
+                child: Column(
+                  children: [
+                    for (final order in orders) _getItemCard(order),
+                    if (orders.isEmpty) Text("No Previous Orders")
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

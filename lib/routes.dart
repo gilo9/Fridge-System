@@ -1,5 +1,6 @@
 import "package:flutter/material.dart";
 import "package:smart_fridge/pages/driverdashboard_page.dart";
+import "package:smart_fridge/pages/fridge_items_page.dart";
 import "package:smart_fridge/pages/login_page.dart";
 import "package:smart_fridge/pages/qr_page.dart";
 import "package:smart_fridge/pages/healthsafety_page.dart";
@@ -21,6 +22,8 @@ abstract class Routes {
   static const orders = "/orders-page";
 
   static const itemsorder = "/itemsorder-page";
+
+  static const fridgePage = "/fridge-items-page";
 }
 
 final Map<String, WidgetBuilder> appRoutes = {
@@ -38,5 +41,7 @@ final Map<String, WidgetBuilder> appRoutes = {
 
   Routes.orders: (context) => const OrdersPage(),
 
-  Routes.itemsorder: (context) => const ItemsorderPage()
+  Routes.itemsorder: (context) => const ItemsorderPage(),
+  
+  Routes.fridgePage: (context) => const FridgeItemsPage()
 };

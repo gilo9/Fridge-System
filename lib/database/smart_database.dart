@@ -9,6 +9,51 @@ import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/expired_fridge_item.dart";
 import "package:smart_fridge/models/order.dart";
 
+enum DatabaseWhereEnum {
+  equals,
+  notEquals,
+  more,
+  moreOrEqual,
+  less,
+  lessOrEqual;
+
+  String getAction() {
+    switch (this) {
+      case DatabaseWhereEnum.equals:
+        return "=";
+      case DatabaseWhereEnum.notEquals:
+        return "!=";
+      case DatabaseWhereEnum.more:
+        return ">";
+      case DatabaseWhereEnum.moreOrEqual:
+        return ">=";
+      case DatabaseWhereEnum.less:
+        return "<";
+      case DatabaseWhereEnum.lessOrEqual:
+        return "<=";
+    }
+  }
+}
+
+class DatabaseWhereCondition {
+  const DatabaseWhereCondition({
+    required this.param,
+    required this.whereAction,
+    required this.target,
+    this.isTargetAString = false,
+  });
+
+  final String param;
+  final DatabaseWhereEnum whereAction;
+  final String target;
+  final bool isTargetAString;
+
+  String getCondition() {
+    return "$param ${whereAction.getAction()} ${isTargetAString ? "'$target'" : target}";
+  }
+}
+
+// TODO: SQL injection protection
 abstract class SmartDatabase {
   static final Map<Type, String> _objectTables = {
     User: "Users",
@@ -38,9 +83,8 @@ abstract class SmartDatabase {
           CREATE TABLE Users (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255)); 
           CREATE TABLE Items (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255), Expiration DATE, Inserted DATE, Amount INT);
           CREATE TABLE Expired (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255), Expiration DATE, Removal DATE, Amount INT); 
-          CREATE TABLE Orders (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, itemList LONGTEXT, orderDate DATE); 
+          CREATE TABLE Orders (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, ItemList LONGTEXT, OrderDate DATE); 
           CREATE TABLE CurrentOrder (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Item VARCHAR(225), Amount INT); 
-
         """);
     } finally {
       await pool.close();
@@ -56,7 +100,7 @@ abstract class SmartDatabase {
     final pool = _getConnection();
 
     try {
-      // Will transform keys to something like: ` :name, :age, ... `
+      // Will transform keys to something like: ` :Name, :Age, ... `
       final data = item.getDbValues();
       final keys = data.keys.map((k) => ":$k").join(",");
 
@@ -79,23 +123,21 @@ abstract class SmartDatabase {
     if (T == Order) return Order.fromDb(row) as T;
     if (T == CurrentOrder) return CurrentOrder.fromDb(row) as T;
 
-
     // Error case
     throw ArgumentError();
   }
 
-  // TODO: Add WHERE condition case
-  // Added WHERE condition case - input as WHERE ...
-  static Future<List<T>> getData<T extends BaseDbModel>({String? where}) async {
+  static Future<List<T>> getData<T extends BaseDbModel>(
+      {DatabaseWhereCondition? where}) async {
     final table = _objectTables[T]!;
 
     final List<T> items = [];
     final pool = _getConnection();
-    where ??= "";
 
     try {
-      String request = "SELECT * FROM $table $where";
-      // print(request);
+      String request = "SELECT * FROM $table";
+      if (where != null) request += " WHERE ${where.getCondition()}";
+
       final results = await pool.execute(request);
       items.addAll(results.rows.map((r) => _get<T>(r)));
     } finally {
@@ -103,5 +145,51 @@ abstract class SmartDatabase {
     }
 
     return items;
+  }
+
+  // Use simple update for now (update full object)
+  static Future<bool> updateData<T extends BaseDbModel>(T item) async {
+    final table = _objectTables[T]!;
+
+    bool isSuccess = false;
+    final pool = _getConnection();
+
+    try {
+      // Will transform keys to something like: ` Name = :Name, Age = :age, ... `
+      final data = item.getDbValues();
+      final keys = data.keys.map((k) => "$k = :$k").join(",");
+
+      final results = await pool.execute(
+          "UPDATE $table SET $keys WHERE Id = ${item.id}", data);
+
+      isSuccess = results.affectedRows > BigInt.from(0);
+    } finally {
+      await pool.close();
+    }
+
+    return isSuccess;
+  }
+
+  // Update single attribute only
+  static Future<bool> updateSingleAttr<T extends BaseDbModel>(
+      int id, dynamic value, String attr) async {
+    final table = _objectTables[T]!;
+
+    bool isSuccess = false;
+    final pool = _getConnection();
+
+    try {
+      // Will transform keys to something like: ` Name = :Name, Age = :age, ... `
+      final data = {attr: value};
+
+      final results = await pool.execute(
+          "UPDATE $table SET $attr = :$attr WHERE Id = $id", data);
+
+      isSuccess = results.affectedRows > BigInt.from(0);
+    } finally {
+      await pool.close();
+    }
+
+    return isSuccess;
   }
 }

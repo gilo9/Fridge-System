@@ -30,7 +30,7 @@ class _LoginPageState extends State<LoginPage> {
                     .createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
                 child: Icon(Icons.food_bank_outlined,
                     size: 128, color: Colors.blueGrey)),
-            SizedBox(height: 200),
+            SizedBox(height: 100),
             ElevatedButton(
               onPressed: () {
                 InAppNotification.showMessage(context, msg: "Success");
@@ -53,6 +53,14 @@ class _LoginPageState extends State<LoginPage> {
               },
               child: Text("Orders"),
             ),
+
+            ElevatedButton(
+              onPressed: () {
+                InAppNotification.showMessage(context, msg: "Success");
+                Navigator.of(context).pushNamed(Routes.fridgePage);
+              },
+              child: Text("Fridge Items"),
+            ),
             SizedBox(height: 50),
             ElevatedButton(
               onPressed: () async {
@@ -71,14 +79,22 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () async {
                 InAppNotification.showMessage(context,
                     msg: "Test DB Insert Data", color: Colors.lightBlueAccent);
-                final newFridgeItem = CurrentOrder(
+                // final newFridgeItem = CurrentOrder(
+                //   id: 0,
+                //   item: "Steak",
+                //   amount: 10,
+                // );
+
+                final now = DateTime.now();
+                final newFridgeItem = FridgeItem(
                   id: 0,
-                  item: "Steak",
+                  name: "Steak",
+                  expiration: now.add(Duration(days: 3)),
+                  inserted: now,
                   amount: 10,
                 );
 
-                final result =
-                    await SmartDatabase.insertData(newFridgeItem);
+                final result = await SmartDatabase.insertData(newFridgeItem);
 
                 if (result && context.mounted) {
                   InAppNotification.showMessage(context, msg: "Success");

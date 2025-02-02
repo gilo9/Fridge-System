@@ -4,7 +4,7 @@ import "package:smart_fridge/database/db_convert.dart";
 import "package:smart_fridge/models/base_db_model.dart";
 
 class FridgeItem extends BaseDbModel {
-  FridgeItem({
+   FridgeItem({
     required super.id,
     required this.name,
     required this.expiration,
@@ -15,7 +15,7 @@ class FridgeItem extends BaseDbModel {
   final String name;
   final DateTime expiration;
   final DateTime inserted;
-  final int amount; // possibly double? like 10.5 liters of Milk
+  int amount; // possibly double? like 10.5 liters of Milk
 
   // final String amountType?
 
@@ -34,6 +34,6 @@ class FridgeItem extends BaseDbModel {
         "Name": name,
         "Expiration": DateFormat("yyyy-MM-dd").format(expiration),
         "Inserted": DateFormat("yyyy-MM-dd").format(inserted),
-        "Amount": amount
+        "Amount": amount,
       };
 }

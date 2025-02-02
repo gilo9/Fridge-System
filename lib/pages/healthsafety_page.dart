@@ -15,10 +15,15 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
   DateTime chosenDate = DateTime.now();
 
   void _reportGenerator(DateTime date) async {
-    final sqlDate = DateFormat("yyyy-MM-dd").format(date);
+    final selectedDateStr = DateFormat("yyyy-MM-dd").format(date);
 
     final items = await SmartDatabase.getData<FridgeItem>(
-      where: "WHERE expiration > '$sqlDate'",
+      where: DatabaseWhereCondition(
+        param: "Expiration", // FridgeItem.expiration
+        whereAction: DatabaseWhereEnum.more,
+        target: selectedDateStr,
+        isTargetAString: true,
+      ),
     );
 
     if (context.mounted) {

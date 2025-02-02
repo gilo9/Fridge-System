@@ -4,7 +4,7 @@ import "package:smart_fridge/database/db_convert.dart";
 import "package:smart_fridge/models/base_db_model.dart";
 
 class ExpiredFridgeItem extends BaseDbModel {
-  ExpiredFridgeItem({
+  const ExpiredFridgeItem({
     required super.id,
     required this.name,
     required this.expiration,
@@ -34,6 +34,6 @@ class ExpiredFridgeItem extends BaseDbModel {
         "Name": name,
         "Expiration": DateFormat("yyyy-MM-dd").format(expiration),
         "Removal": DateFormat("yyyy-MM-dd").format(removal),
-        "Amount": amount
+        "Amount": amount,
       };
 }
