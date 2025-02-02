@@ -15,6 +15,7 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   List<Order> orders = [];
   List<CurrentOrder> currentOrder = [];
+  bool isLoading = false;
 
   @override
   void initState() {
@@ -24,10 +25,18 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   void _getOrders() async {
+    try {
+      setState(() => isLoading = true);
     final dbOrders = await SmartDatabase.getData<Order>();
     if (context.mounted) {
       setState(() => orders = dbOrders);
       print("here $orders");
+    }
+    } catch (e) {
+      // In case of error - unset loaded items
+      orders = [];
+    } finally {
+      setState(() => isLoading = false);
     }
   }
 
@@ -100,6 +109,107 @@ class _OrdersPageState extends State<OrdersPage> {
     );
   }
 
+  Widget _getBody(){
+    if (isLoading) {
+      return Center(
+        child: const CircularProgressIndicator(
+          strokeWidth: 10,
+          color: Colors.blueGrey,
+          strokeCap: StrokeCap.round,
+        ),
+      );
+    }
+    return Center(
+
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+              child: Column(
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).pushNamed(Routes.itemsorder);
+                    },
+                    child: Card(
+                      color: Colors.white70,
+                      child: SizedBox(
+                        width: 350,
+                        child: Column(
+                          children: [
+                            Card(
+                              color: Colors.white54,
+                              child: SizedBox(
+                                width: 350,
+                                child: Column(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      "Order #${orders.length}",
+                                      textAlign: TextAlign.left,
+                                      style: TextStyle(
+                                        fontSize: 25.0,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    Text(
+                                      "Your Order (${currentOrder.length} items)",
+                                      textAlign: TextAlign.left,
+                                      style: TextStyle(
+                                        fontSize: 15.0,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Card(
+                              color: Colors.lightGreen,
+                              child: SizedBox(
+                                width: 300,
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final item in currentOrder)
+                                        Text(
+                                          "${item.item}: ${item.amount}",
+                                          textAlign: TextAlign.left,
+                                          style: TextStyle(
+                                            fontSize: 20.0,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              )),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (final order in orders) _getItemCard(order),
+                  if (orders.isEmpty) Text("No Previous Orders")
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,96 +218,7 @@ class _OrdersPageState extends State<OrdersPage> {
         title: Text("Orders and History"),
         centerTitle: true,
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-                height: 140,
-                child: Column(
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).pushNamed(Routes.itemsorder);
-                      },
-                      child: Card(
-                        color: Colors.white70,
-                        child: SizedBox(
-                          width: 350,
-                          child: Column(
-                            children: [
-                              Card(
-                                color: Colors.white54,
-                                child: SizedBox(
-                                  width: 350,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(
-                                        "Order #${orders.length}",
-                                        textAlign: TextAlign.left,
-                                        style: TextStyle(
-                                          fontSize: 25.0,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      Text(
-                                        "Your Order (${currentOrder.length} items)",
-                                        textAlign: TextAlign.left,
-                                        style: TextStyle(
-                                          fontSize: 15.0,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              Card(
-                                color: Colors.lightGreen,
-                                child: SizedBox(
-                                  width: 300,
-                                  child: SingleChildScrollView(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        for (final item in currentOrder)
-                                          Text(
-                                            "${item.item}: ${item.amount}",
-                                            textAlign: TextAlign.left,
-                                            style: TextStyle(
-                                              fontSize: 20.0,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                )),
-            SizedBox(
-              height: 400,
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    for (final order in orders) _getItemCard(order),
-                    if (orders.isEmpty) Text("No Previous Orders")
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      body: _getBody(),
     );
   }
 }

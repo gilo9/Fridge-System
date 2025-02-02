@@ -3,14 +3,14 @@ import "package:smart_fridge/database/db_convert.dart";
 import "package:smart_fridge/models/base_db_model.dart";
 
 class CurrentOrder extends BaseDbModel {
-  const CurrentOrder({
+  CurrentOrder({
     required super.id,
     required this.item,
     required this.amount,
   });
 
   final String item;
-  final int amount;
+  int amount;
 
   @override
   factory CurrentOrder.fromDb(ResultSetRow row) => CurrentOrder(
