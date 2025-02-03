@@ -148,6 +148,27 @@ abstract class SmartDatabase {
   }
 
   // Use simple update for now (update full object)
+  static Future<bool> deleteAllTableData<T extends BaseDbModel>() async {
+    final table = _objectTables[T]!;
+
+    bool isSuccess = false;
+    final pool = _getConnection();
+
+    try {
+      // Will transform keys to something like: ` Name = :Name, Age = :age, ... `
+
+      final results = await pool.execute(
+          "DELETE FROM $table", );
+
+      isSuccess = results.affectedRows > BigInt.from(0);
+    } finally {
+      await pool.close();
+    }
+
+    return isSuccess;
+  }
+
+  // Use simple update for now (update full object)
   static Future<bool> updateData<T extends BaseDbModel>(T item) async {
     final table = _objectTables[T]!;
 
