@@ -1,7 +1,7 @@
 import "package:flutter/material.dart";
+
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge_item.dart";
-import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/routes.dart";
 
@@ -79,14 +79,14 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () async {
                 InAppNotification.showMessage(context,
                     msg: "Test DB Insert Data", color: Colors.lightBlueAccent);
-                // final newFridgeItem = CurrentOrder(
+                // final newItem = CurrentOrder(
                 //   id: 0,
                 //   item: "Steak",
                 //   amount: 10,
                 // );
 
                 final now = DateTime.now();
-                final newFridgeItem = FridgeItem(
+                final newItem = FridgeItem(
                   id: 0,
                   name: "Steak",
                   expiration: now.add(Duration(days: 3)),
@@ -94,7 +94,7 @@ class _LoginPageState extends State<LoginPage> {
                   amount: 10,
                 );
 
-                final result = await SmartDatabase.insertData(newFridgeItem);
+                final result = await SmartDatabase.insertData(newItem);
 
                 if (result && context.mounted) {
                   InAppNotification.showMessage(context, msg: "Success");

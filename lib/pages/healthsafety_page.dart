@@ -1,5 +1,6 @@
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
+
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 

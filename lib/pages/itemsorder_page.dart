@@ -1,5 +1,5 @@
-import "package:intl/intl.dart";
 import "package:flutter/material.dart";
+
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/models/fridge_item.dart";
@@ -92,13 +92,14 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
       }
     }
     if (found == false){
-      final newFridgeItem = CurrentOrder(
+      final newOrderItem = CurrentOrder(
         id: 0,
         item: itema,
         amount: amount,
       );
 
-      final result = await SmartDatabase.insertData(newFridgeItem);
+      // TODO: error handling
+      final result = await SmartDatabase.insertData(newOrderItem);
       _getCurrentItems(false);
     }
 
