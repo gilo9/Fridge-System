@@ -22,13 +22,15 @@ class _OrdersPageState extends State<OrdersPage> {
   bool isLoading = false;
 
   @override
-  void initState() {
+  void initState(){
     super.initState();
-    _getOrders();
-    _getCurrentOrder();
+    _getOrders().then((_) => _getCurrentOrder());
   }
 
-  void _getOrders() async {
+
+
+
+  Future<void> _getOrders() async {
     try {
       setState(() => isLoading = true);
       final dbOrders = await SmartDatabase.getData<Order>();
@@ -44,12 +46,20 @@ class _OrdersPageState extends State<OrdersPage> {
     }
   }
 
-  void _getCurrentOrder() async {
-    final current = await SmartDatabase.getData<CurrentOrder>();
-    if (context.mounted) {
-      setState(() => currentOrder = current);
-      print("here $orders");
+  Future<void> _getCurrentOrder() async {
+    List<CurrentOrder> items = [];
+    final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
+    currentOrder = [];
+    List<String> fileLines = await file.readAsLines();
+    for (int i = 0; i<fileLines.length; i++) {
+      List<String> lineSplit = fileLines[i].split(':');
+      List<String> itemName = lineSplit[1].split(',');
+      CurrentOrder orderSave = CurrentOrder(id: 0, item: itemName[0].replaceAll(" ", ""), amount: int.parse(lineSplit[2]));
+      items.add(orderSave);
     }
+    setState(() => currentOrder = items);
+    print("here $orders");
+
   }
 
   List<String> _splitOrder(String items) {
@@ -75,7 +85,6 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   void _completeOrder(BuildContext context, List<CurrentOrder> order) async {
-    _getCurrentOrder();
     if (order != []) {
       final File file =
       File("/storage/emulated/0/Documents/order${orders.length + 1}.txt");
@@ -87,6 +96,7 @@ class _OrdersPageState extends State<OrdersPage> {
             mode: FileMode.append);
         orderList += ("${order[i].item}.${order[i].amount},");
       }
+
       if (order == currentOrder) {
         final now = DateTime.now();
         orderList = orderList.substring(0, orderList.length - 1);
@@ -94,10 +104,9 @@ class _OrdersPageState extends State<OrdersPage> {
 
         await SmartDatabase.insertData(newOrder);
 
-        // TODO: Does deleteAllTableData expected to remove something here?
-        // No - deletes the data in the current order table after the order is sent and the order is added to order table
-        // removed your changes, the data needs to be deleted after the order is sent to allow the user to create a new order
-        await SmartDatabase.deleteAllTableData<CurrentOrder>();
+        final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
+        file.writeAsStringSync('');
+
         _getCurrentOrder();
         _getOrders();
 
@@ -232,8 +241,16 @@ class _OrdersPageState extends State<OrdersPage> {
                                         color: Colors.cyan.shade800, size: 32),
                                   ),
                                   IconButton(
-                                    onPressed: () => Navigator.of(context)
-                                        .pushNamed(Routes.itemsorder),
+                                    onPressed: () async {
+                                      await Navigator.of(context)
+                                          .pushNamed(Routes.itemsorder);
+
+                                      // Get items from DB
+                                      await _getOrders();
+                                      await _getCurrentOrder();
+                                      // Page update
+                                      setState(() {});
+                                    },
                                     icon: Icon(Icons.arrow_right_alt,
                                         color: Colors.cyan.shade800, size: 40),
                                   )
@@ -292,6 +309,7 @@ class _OrdersPageState extends State<OrdersPage> {
       appBar: AppBar(
         backgroundColor: Colors.cyan,
         title: Text("Orders and History"),
+
         centerTitle: true,
       ),
       body: _getBody(),

@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:flutter/material.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
@@ -22,16 +24,13 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   @override
   void initState() {
     super.initState();
-    _getFridgeItems();
-    _getCurrentItems(true);
+    _getFridgeItems().then((_) => _getCurrentItems(true));
   }
 
-  void _getFridgeItems() async {
+  Future<void> _getFridgeItems() async {
     try {
       setState(() => isLoading = true);
-
       final items = await SmartDatabase.getData<FridgeItem>();
-
       setState(() => orderableItems = items);
     } catch (e) {
       // In case of error - unset loaded items
@@ -43,23 +42,41 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
 
   void _getCurrentItems(bool loadcheck) async {
     try {
+      List<CurrentOrder> items = [];
       if(loadcheck == true){
         setState(() => isLoading = true);
       }
-
-      final items = await SmartDatabase.getData<CurrentOrder>();
+      final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
+      List<String> fileLines = [];
+      if (file.exists() == false){
+        fileLines = [];
+      }else{
+        fileLines = await file.readAsLines();
+      }
+      addedItems = [];
+      for (int i = 0; i<fileLines.length; i++) {
+          List<String> lineSplit = fileLines[i].split(':');
+          List<String> itemName = lineSplit[1].split(',');
+          CurrentOrder orderSave = CurrentOrder(id: 0, item: itemName[0].replaceAll(" ", ""), amount: int.parse(lineSplit[2]));
+          items.add(orderSave);
+      }
 
       setState(() => addedItems = items);
 
       for (int i = 0; i<orderableItems.length; i++){
+        print(i);
         for (int j = 0; j< addedItems.length; j++){
+          print("${orderableItems[i].amount} = ${addedItems[j].amount}");
           if (orderableItems[i].name == addedItems[j].item){
-            orderableItems[i].amount = addedItems[j].amount;
+            setState(() => orderableItems[i].amount = addedItems[j].amount);
             break;
           }
           else{
-            orderableItems[i].amount = 0;
+            setState(() => orderableItems[i].amount = 0);
           }
+        }
+        if(addedItems.isEmpty) {
+          setState(() => orderableItems[i].amount = 0);
         }
       }
     } catch (e) {
@@ -70,24 +87,17 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
     }
   }
 
-  Future<void> _updateDb(BuildContext context, CurrentOrder item) async {
-    final isSuccess = await SmartDatabase.updateSingleAttr<CurrentOrder>(
-        item.id, item.amount, "Amount");
-
-    if (isSuccess && context.mounted) {
-      _getCurrentItems(false);
-      InAppNotification.showMessage(context, msg: "Success");
-    }
-  }
-
   Future<void> _increaseItemAmount(String itema, {int amount = 1}) async {
-    // TODO: any maximum limits?
+
     bool found = false;
+    print(addedItems);
     for(int i = 0;i < addedItems.length;i++){
+      print("${addedItems[i].item} = $itema");
       if (addedItems[i].item == itema){
         found = true;
         setState(() => addedItems[i].amount += amount);
-        await _updateDb(context, addedItems[i]);
+        saveOrder();
+        _getCurrentItems(false);
         break;
       }
     }
@@ -99,7 +109,9 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
       );
 
       // TODO: error handling
-      final result = await SmartDatabase.insertData(newOrderItem);
+      addedItems.add(newOrderItem);
+      print(addedItems);
+      saveOrder();
       _getCurrentItems(false);
     }
 
@@ -115,11 +127,12 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
     for (int i = 0; i < addedItems.length; i++){
       if (addedItems[i].item == item.name){
         setState(() => addedItems[i].amount -= amount);
-        await _updateDb(context, addedItems[i]);
+        saveOrder();
+        _getCurrentItems(false);
         break;
       }
     }
-    _getCurrentItems(false);
+
   }
 
   Widget _getFridgeItemCard(FridgeItem fridgeItem) {
@@ -160,6 +173,18 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
     );
   }
 
+  void saveOrder() async{
+    final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
+    file.writeAsString('');
+
+    for (int i = 0; i < addedItems.length; i++) {
+      await file.writeAsString(
+          "Item Name: ${addedItems[i].item},   Amount: ${addedItems[i].amount}\n",
+          mode: FileMode.append);
+
+    }
+  }
+
   Widget _getBody() {
     if (isLoading) {
       return Center(
@@ -191,9 +216,11 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
               )
             else
               for (final fridgeItem in orderableItems)
-                _getFridgeItemCard(fridgeItem)
+                _getFridgeItemCard(fridgeItem),
+
           ],
         ),
+
       ),
     );
   }
