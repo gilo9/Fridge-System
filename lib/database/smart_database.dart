@@ -1,5 +1,4 @@
 import "package:mysql_client/mysql_client.dart";
-
 import "package:smart_fridge/configs/configs.dart";
 
 import "package:smart_fridge/models/base_db_model.dart";
@@ -155,10 +154,8 @@ abstract class SmartDatabase {
     final pool = _getConnection();
 
     try {
-      // Will transform keys to something like: ` Name = :Name, Age = :age, ... `
-
-      final results = await pool.execute(
-          "DELETE FROM $table", );
+      // !TODO: Must contain proper WHERE statment as could be used simultaneously in multiple instances
+      final results = await pool.execute("DELETE FROM $table");
 
       isSuccess = results.affectedRows > BigInt.from(0);
     } finally {

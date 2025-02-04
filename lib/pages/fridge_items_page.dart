@@ -2,6 +2,7 @@ import "dart:async" show Timer;
 
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
+
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
@@ -106,6 +107,11 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
               IconButton(
                 onPressed: () => _decreaseItemAmount(fridgeItem),
                 icon: Icon(Icons.remove_circle_outline_rounded,
+                    color: Colors.cyan.shade800, size: 32),
+              ),
+              IconButton(
+                onPressed: () {},
+                icon: Icon(Icons.question_mark_rounded,
                     color: Colors.cyan.shade800, size: 32),
               )
             ],
