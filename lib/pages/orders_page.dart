@@ -2,7 +2,6 @@ import "dart:io";
 
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
-import "package:path_provider/path_provider.dart";
 
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/database/smart_database.dart";
@@ -77,35 +76,35 @@ class _OrdersPageState extends State<OrdersPage> {
 
   void _completeOrder(BuildContext context, List<CurrentOrder> order) async {
     _getCurrentOrder();
+    if (order != []) {
+      final File file =
+      File("/storage/emulated/0/Documents/order${orders.length + 1}.txt");
+      print(file.path);
+      String orderList = "";
+      for (int i = 0; i < order.length; i++) {
+        await file.writeAsString(
+            "Item Name: ${order[i].item},   Amount: ${order[i].amount}\n",
+            mode: FileMode.append);
+        orderList += ("${order[i].item}.${order[i].amount},");
+      }
+      if (order == currentOrder) {
+        final now = DateTime.now();
+        orderList = orderList.substring(0, orderList.length - 1);
+        final newOrder = Order(id: 0, itemList: orderList, orderDate: now);
 
-    // TODO: where `directory` is used?
-    final Directory directory = await getApplicationDocumentsDirectory();
-    final File file =
-        File("/storage/emulated/0/Documents/order${orders.length + 1}.txt");
-    print(file.path);
-    String orderList = "";
-    for (int i = 0; i < order.length; i++) {
-      await file.writeAsString(
-          "Item Name: ${order[i].item},   Amount: ${order[i].amount}\n",
-          mode: FileMode.append);
-      orderList += ("${order[i].item}.${order[i].amount},");
-    }
-    if (context.mounted) InAppNotification.showMessage(context, msg: "Success");
-    if (order == currentOrder) {
-      final now = DateTime.now();
-      orderList = orderList.substring(0, orderList.length - 1);
-      final newOrder = Order(id: 0, itemList: orderList, orderDate: now);
+        final success = await SmartDatabase.insertData(newOrder);
 
-      final success = await SmartDatabase.insertData(newOrder);
-
-      if (success) {
         // TODO: Does deleteAllTableData expected to remove something here?
         await SmartDatabase.deleteAllTableData<CurrentOrder>();
         _getCurrentOrder();
         _getOrders();
-      } else if (context.mounted) {
-        InAppNotification.showMessage(context, msg: "Success");
+
+        InAppNotification.showMessage(context, msg: "Success: order${orders.length + 1}.txt added to Documents");
+
       }
+    } else {
+      InAppNotification.showMessage(context, msg: "Order is empty");
+
     }
   }
 
