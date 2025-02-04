@@ -95,6 +95,8 @@ class _OrdersPageState extends State<OrdersPage> {
         final success = await SmartDatabase.insertData(newOrder);
 
         // TODO: Does deleteAllTableData expected to remove something here?
+        // No - deletes the data in the current order table after the order is sent and the order is added to order table
+        // removed your changes, the data needs to be deleted after the order is sent to allow the user to create a new order
         await SmartDatabase.deleteAllTableData<CurrentOrder>();
         _getCurrentOrder();
         _getOrders();
