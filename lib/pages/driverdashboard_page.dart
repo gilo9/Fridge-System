@@ -21,8 +21,11 @@ class _DriverDashboardState extends State<DriverDashboard> {
         Text("Order #$orderNumber"),
         FloatingActionButton(
             onPressed: () {
-              InAppNotification.showMessage(context,
-                  msg: "Code is now active for 10 minutes");
+              InAppNotification.showMessage(
+                context,
+                msg: "Code is now active for 10 minutes",
+                color: Colors.lightBlueAccent,
+              );
             },
             tooltip: "Get Code",
             child: Text("Get Code", textAlign: TextAlign.center)),

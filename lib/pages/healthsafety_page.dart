@@ -1,8 +1,10 @@
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge_item.dart";
+import "package:smart_fridge/storage/in_app_storage.dart";
 
 class HealthSafetyPage extends StatefulWidget {
   const HealthSafetyPage({super.key});
@@ -18,14 +20,20 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
   void _reportGenerator(DateTime date) async {
     final selectedDateStr = DateFormat("yyyy-MM-dd").format(date);
 
-    final items = await SmartDatabase.getData<FridgeItem>(
-      where: DatabaseWhereCondition(
-        param: "Expiration", // FridgeItem.expiration
-        whereAction: DatabaseWhereEnum.more,
-        target: selectedDateStr,
-        isTargetAString: true,
+    final items = await SmartDatabase.getData<FridgeItem>({
+      // FridgeItem.fridgeId
+      "FridgeId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: InAppStorage.fridgeId,
       ),
-    );
+      // FridgeItem.expiredOn
+      "ExpiredOn": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.moreOrEqual,
+        target: selectedDateStr,
+      ),
+    });
 
     if (context.mounted) {
       setState(() => this.items = items);
@@ -59,9 +67,9 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
           children: [
             SizedBox(height: 10),
             Text(item.name),
-            Text("Expiring on: ${_formatDate(item.expiration)}"),
-            Text("Inserted on: ${_formatDate(item.inserted)}"),
-            Text("Amount : ${item.amount}"),
+            Text("Expiring on: ${_formatDate(item.expiredOn)}"),
+            Text("Inserted on: ${_formatDate(item.insertedOn)}"),
+            Text("Amount : ${item.amount} ${item.amountType}"),
           ],
         ),
       ),

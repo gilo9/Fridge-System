@@ -1,11 +1,13 @@
 import "dart:io";
 
 import "package:flutter/material.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/storage/in_app_storage.dart";
 
 class ItemsorderPage extends StatefulWidget {
   const ItemsorderPage({super.key});
@@ -30,7 +32,14 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   Future<void> _getFridgeItems() async {
     try {
       setState(() => isLoading = true);
-      final items = await SmartDatabase.getData<FridgeItem>();
+      final items = await SmartDatabase.getData<FridgeItem>({
+        // Order.fridgeId
+        "FridgeId": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.equals,
+          target: InAppStorage.fridgeId,
+        ),
+      });
       setState(() => orderableItems = items);
     } catch (e) {
       // In case of error - unset loaded items
@@ -43,39 +52,43 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   void _getCurrentItems(bool loadcheck) async {
     try {
       List<CurrentOrder> items = [];
-      if(loadcheck == true){
+      if (loadcheck == true) {
         setState(() => isLoading = true);
       }
       final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
       List<String> fileLines = [];
-      if (file.exists() == false){
+      if (file.exists() == false) {
         fileLines = [];
-      }else{
+      } else {
         fileLines = await file.readAsLines();
       }
       addedItems = [];
-      for (int i = 0; i<fileLines.length; i++) {
-          List<String> lineSplit = fileLines[i].split(':');
-          List<String> itemName = lineSplit[1].split(',');
-          CurrentOrder orderSave = CurrentOrder(id: 0, item: itemName[0].replaceAll(" ", ""), amount: int.parse(lineSplit[2]));
-          items.add(orderSave);
+      for (int i = 0; i < fileLines.length; i++) {
+        List<String> lineSplit = fileLines[i].split(":");
+        List<String> itemName = lineSplit[1].split(",");
+        CurrentOrder orderSave = CurrentOrder(
+          id: 0,
+          fridgeId: InAppStorage.fridgeId,
+          item: itemName[0].replaceAll(" ", ""),
+          amount: int.parse(lineSplit[2]),
+        );
+        items.add(orderSave);
       }
 
       setState(() => addedItems = items);
 
-      for (int i = 0; i<orderableItems.length; i++){
+      for (int i = 0; i < orderableItems.length; i++) {
         print(i);
-        for (int j = 0; j< addedItems.length; j++){
+        for (int j = 0; j < addedItems.length; j++) {
           print("${orderableItems[i].amount} = ${addedItems[j].amount}");
-          if (orderableItems[i].name == addedItems[j].item){
+          if (orderableItems[i].name == addedItems[j].item) {
             setState(() => orderableItems[i].amount = addedItems[j].amount);
             break;
-          }
-          else{
+          } else {
             setState(() => orderableItems[i].amount = 0);
           }
         }
-        if(addedItems.isEmpty) {
+        if (addedItems.isEmpty) {
           setState(() => orderableItems[i].amount = 0);
         }
       }
@@ -88,12 +101,11 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   }
 
   Future<void> _increaseItemAmount(String itema, {int amount = 1}) async {
-
     bool found = false;
     print(addedItems);
-    for(int i = 0;i < addedItems.length;i++){
+    for (int i = 0; i < addedItems.length; i++) {
       print("${addedItems[i].item} = $itema");
-      if (addedItems[i].item == itema){
+      if (addedItems[i].item == itema) {
         found = true;
         setState(() => addedItems[i].amount += amount);
         saveOrder();
@@ -101,9 +113,10 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
         break;
       }
     }
-    if (found == false){
+    if (found == false) {
       final newOrderItem = CurrentOrder(
         id: 0,
+        fridgeId: InAppStorage.fridgeId,
         item: itema,
         amount: amount,
       );
@@ -114,7 +127,6 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
       saveOrder();
       _getCurrentItems(false);
     }
-
   }
 
   Future<void> _decreaseItemAmount(FridgeItem item, {int amount = 1}) async {
@@ -124,15 +136,14 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
       return;
     }
 
-    for (int i = 0; i < addedItems.length; i++){
-      if (addedItems[i].item == item.name){
+    for (int i = 0; i < addedItems.length; i++) {
+      if (addedItems[i].item == item.name) {
         setState(() => addedItems[i].amount -= amount);
         saveOrder();
         _getCurrentItems(false);
         break;
       }
     }
-
   }
 
   Widget _getFridgeItemCard(FridgeItem fridgeItem) {
@@ -173,15 +184,14 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
     );
   }
 
-  void saveOrder() async{
+  void saveOrder() async {
     final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
-    file.writeAsString('');
+    file.writeAsString("");
 
     for (int i = 0; i < addedItems.length; i++) {
       await file.writeAsString(
           "Item Name: ${addedItems[i].item},   Amount: ${addedItems[i].amount}\n",
           mode: FileMode.append);
-
     }
   }
 
@@ -205,7 +215,8 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
               child: ElevatedButton(
                   onPressed: () {
                     InAppNotification.showMessage(context,
-                        msg: "TO BE IMPLEMENTED!", color: Colors.blueAccent);
+                        msg: "TO BE IMPLEMENTED!",
+                        color: Colors.lightBlueAccent);
                   },
                   child: Text("Add New Item")),
             ),
@@ -217,10 +228,8 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
             else
               for (final fridgeItem in orderableItems)
                 _getFridgeItemCard(fridgeItem),
-
           ],
         ),
-
       ),
     );
   }

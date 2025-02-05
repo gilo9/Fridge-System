@@ -1,9 +1,12 @@
 import "package:flutter/material.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/storage/in_app_storage.dart";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -33,7 +36,6 @@ class _LoginPageState extends State<LoginPage> {
             SizedBox(height: 100),
             ElevatedButton(
               onPressed: () {
-                InAppNotification.showMessage(context, msg: "Success");
                 Navigator.of(context).pushNamed(Routes.qr);
               },
               child: Text("Login"),
@@ -41,14 +43,12 @@ class _LoginPageState extends State<LoginPage> {
             // TODO: Remove after test passed
             ElevatedButton(
               onPressed: () {
-                InAppNotification.showMessage(context, msg: "Success");
                 Navigator.of(context).pushNamed(Routes.health);
               },
               child: Text("Health and Safety"),
             ),
             ElevatedButton(
               onPressed: () {
-                InAppNotification.showMessage(context, msg: "Success");
                 Navigator.of(context).pushNamed(Routes.orders);
               },
               child: Text("Orders"),
@@ -56,7 +56,6 @@ class _LoginPageState extends State<LoginPage> {
 
             ElevatedButton(
               onPressed: () {
-                InAppNotification.showMessage(context, msg: "Success");
                 Navigator.of(context).pushNamed(Routes.fridgePage);
               },
               child: Text("Fridge Items"),
@@ -64,13 +63,16 @@ class _LoginPageState extends State<LoginPage> {
             SizedBox(height: 50),
             ElevatedButton(
               onPressed: () async {
-                InAppNotification.showMessage(context,
-                    msg: "Test DB Create Tables",
-                    color: Colors.lightBlueAccent);
-                final result = await SmartDatabase.createTable();
+                InAppNotification.showMessage(
+                  context,
+                  msg: "Test DB Create Tables",
+                  color: Colors.lightBlueAccent,
+                );
+                final success = await SmartDatabase.createTable();
 
-                if (result && context.mounted) {
-                  InAppNotification.showMessage(context, msg: "Success");
+                if (context.mounted) {
+                  InAppNotification.showSuccessOrFailure(context,
+                      isSuccess: success);
                 }
               },
               child: Text("Test DB Create Tables"),
@@ -79,25 +81,26 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () async {
                 InAppNotification.showMessage(context,
                     msg: "Test DB Insert Data", color: Colors.lightBlueAccent);
-                // final newItem = CurrentOrder(
-                //   id: 0,
-                //   item: "Steak",
-                //   amount: 10,
+                // final newItem = Fridge(
+                //   id: 1,
+                //   name: "Test Fridge"
                 // );
 
                 final now = DateTime.now();
                 final newItem = FridgeItem(
                   id: 0,
+                  fridgeId: InAppStorage.fridgeId,
                   name: "Steak",
-                  expiration: now.add(Duration(days: 3)),
-                  inserted: now,
+                  expiredOn: now.add(Duration(days: 3)),
+                  insertedOn: now,
                   amount: 10,
+                  isLitres: false,
                 );
 
-                final result = await SmartDatabase.insertData(newItem);
-
-                if (result && context.mounted) {
-                  InAppNotification.showMessage(context, msg: "Success");
+                final success = await SmartDatabase.insertData(newItem);
+                if (context.mounted) {
+                  InAppNotification.showSuccessOrFailure(context,
+                      isSuccess: success);
                 }
               },
               child: Text("Test DB Insert Data"),
@@ -106,11 +109,22 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () async {
                 InAppNotification.showMessage(context,
                     msg: "Test DB Get Data", color: Colors.lightBlueAccent);
-                final items = await SmartDatabase.getData<FridgeItem>();
+                final items = await SmartDatabase.getData<FridgeItem>({
+                  // FridgeItem.fridgeId
+                  "FridgeId": DbWhereStmt(
+                    condition: DatabaseWhereConditionEnum.and,
+                    action: DatabaseWhereActionEnum.equals,
+                    target: InAppStorage.fridgeId,
+                  ),
+                });
 
-                if (items.isNotEmpty && context.mounted) {
-                  InAppNotification.showMessage(context,
-                      msg: items.map((f) => f.name).join(", "));
+                if (context.mounted) {
+                  InAppNotification.showSuccessOrFailure(
+                    context,
+                    isSuccess: items.isNotEmpty,
+                    successMsg: items.map((f) => f.name).join(", "),
+                    failureMsg: "No Items retrieved",
+                  );
                 }
               },
               child: Text("Test DB Get Data"),

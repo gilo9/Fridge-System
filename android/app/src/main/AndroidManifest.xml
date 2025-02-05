@@ -1,11 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Use INTERNET for db connection -->
+    <!-- The INTERNET permission is required for Database comminucation -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <application
         android:label="Smart Fridge R Us"
         android:name="${applicationName}"
-        android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

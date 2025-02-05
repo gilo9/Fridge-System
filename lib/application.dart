@@ -16,6 +16,21 @@ class Application extends StatelessWidget {
             foregroundColor: Colors.indigo.shade200,
           ),
         ),
+        inputDecorationTheme: InputDecorationTheme(
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(width: 2),
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
+          labelStyle: TextStyle(color: Colors.blueGrey, fontSize: 16),
+        ),
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: Colors.blueGrey,
+          selectionColor: Colors.black12,
+          selectionHandleColor: Colors.cyan.shade900,
+        ),
       ),
     );
   }

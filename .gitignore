@@ -44,5 +44,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Ignore this
-config/config.json
+# Ignore VS Code files
+.vscode

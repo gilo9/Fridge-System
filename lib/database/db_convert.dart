@@ -8,6 +8,10 @@ abstract class DbConvert {
   static int getInt(ResultSetRow value, String attr) =>
       int.parse(getStr(value, attr));
 
+  // In SQL: Booleans are represented as "1" for TRUE or "0" for FALSE
+  static bool getBool(ResultSetRow value, String attr) =>
+      getStr(value, attr) == "1";
+
   static DateTime getDate(ResultSetRow value, String attr) =>
       DateTime.parse(getStr(value, attr));
 }

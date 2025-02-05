@@ -2,12 +2,14 @@ import "dart:io";
 
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/storage/in_app_storage.dart";
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -22,18 +24,22 @@ class _OrdersPageState extends State<OrdersPage> {
   bool isLoading = false;
 
   @override
-  void initState(){
+  void initState() {
     super.initState();
     _getOrders().then((_) => _getCurrentOrder());
   }
 
-
-
-
   Future<void> _getOrders() async {
     try {
       setState(() => isLoading = true);
-      final dbOrders = await SmartDatabase.getData<Order>();
+      final dbOrders = await SmartDatabase.getData<Order>({
+        // Order.fridgeId
+        "FridgeId": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.equals,
+          target: InAppStorage.fridgeId,
+        ),
+      });
       if (context.mounted) {
         setState(() => orders = dbOrders);
         print("here $orders");
@@ -50,16 +56,24 @@ class _OrdersPageState extends State<OrdersPage> {
     List<CurrentOrder> items = [];
     final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
     currentOrder = [];
-    List<String> fileLines = await file.readAsLines();
-    for (int i = 0; i<fileLines.length; i++) {
-      List<String> lineSplit = fileLines[i].split(':');
-      List<String> itemName = lineSplit[1].split(',');
-      CurrentOrder orderSave = CurrentOrder(id: 0, item: itemName[0].replaceAll(" ", ""), amount: int.parse(lineSplit[2]));
-      items.add(orderSave);
+
+    if (await file.exists()) {
+      List<String> fileLines = await file.readAsLines();
+      for (int i = 0; i < fileLines.length; i++) {
+        List<String> lineSplit = fileLines[i].split(":");
+        List<String> itemName = lineSplit[1].split(",");
+        CurrentOrder orderSave = CurrentOrder(
+          id: 0,
+          fridgeId: InAppStorage.fridgeId,
+          item: itemName[0].replaceAll(" ", ""),
+          amount: int.parse(lineSplit[2]),
+        );
+        items.add(orderSave);
+      }
     }
+
     setState(() => currentOrder = items);
     print("here $orders");
-
   }
 
   List<String> _splitOrder(String items) {
@@ -77,8 +91,12 @@ class _OrdersPageState extends State<OrdersPage> {
     for (int i = 0; i < stringOrder.length; i++) {
       List<String> hold = [];
       hold = stringOrder[i].split(".");
-      CurrentOrder holdOrder =
-          CurrentOrder(id: 0, item: hold[0], amount: int.parse(hold[1]));
+      CurrentOrder holdOrder = CurrentOrder(
+        id: 0,
+        fridgeId: InAppStorage.fridgeId,
+        item: hold[0],
+        amount: int.parse(hold[1]),
+      );
       newOrder.add(holdOrder);
     }
     _completeOrder(context, newOrder);
@@ -87,7 +105,7 @@ class _OrdersPageState extends State<OrdersPage> {
   void _completeOrder(BuildContext context, List<CurrentOrder> order) async {
     if (order != []) {
       final File file =
-      File("/storage/emulated/0/Documents/order${orders.length + 1}.txt");
+          File("/storage/emulated/0/Documents/order${orders.length + 1}.txt");
       print(file.path);
       String orderList = "";
       for (int i = 0; i < order.length; i++) {
@@ -100,22 +118,36 @@ class _OrdersPageState extends State<OrdersPage> {
       if (order == currentOrder) {
         final now = DateTime.now();
         orderList = orderList.substring(0, orderList.length - 1);
-        final newOrder = Order(id: 0, itemList: orderList, orderDate: now);
+        final newOrder = Order(
+          id: 0,
+          fridgeId: InAppStorage.fridgeId,
+          itemList: orderList,
+          orderDate: now,
+        );
 
         await SmartDatabase.insertData(newOrder);
 
-        final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
-        file.writeAsStringSync('');
+        final File file =
+            File("/storage/emulated/0/Documents/CurrentOrder.txt");
+        file.writeAsStringSync("");
 
         _getCurrentOrder();
         _getOrders();
 
-        InAppNotification.showMessage(context, msg: "Success: order${orders.length + 1}.txt added to Documents");
-
+        if (context.mounted) {
+          InAppNotification.showMessage(
+            context,
+            msg: "Success: order${orders.length + 1}.txt added to Documents",
+            color: Colors.lightBlueAccent,
+          );
+        }
       }
     } else {
-      InAppNotification.showMessage(context, msg: "Order is empty");
-
+      InAppNotification.showMessage(
+        context,
+        msg: "Order is empty",
+        color: Colors.lightBlueAccent,
+      );
     }
   }
 
@@ -309,7 +341,6 @@ class _OrdersPageState extends State<OrdersPage> {
       appBar: AppBar(
         backgroundColor: Colors.cyan,
         title: Text("Orders and History"),
-
         centerTitle: true,
       ),
       body: _getBody(),

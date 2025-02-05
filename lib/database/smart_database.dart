@@ -1,60 +1,22 @@
 import "package:mysql_client/mysql_client.dart";
-import "package:smart_fridge/configs/configs.dart";
+import "package:smart_fridge/database/db_configs.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 
-import "package:smart_fridge/models/base_db_model.dart";
+import "package:smart_fridge/models/base_db.dart";
 import "package:smart_fridge/models/current_order.dart";
+import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/user.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/expired_fridge_item.dart";
 import "package:smart_fridge/models/order.dart";
 
-enum DatabaseWhereEnum {
-  equals,
-  notEquals,
-  more,
-  moreOrEqual,
-  less,
-  lessOrEqual;
-
-  String getAction() {
-    switch (this) {
-      case DatabaseWhereEnum.equals:
-        return "=";
-      case DatabaseWhereEnum.notEquals:
-        return "!=";
-      case DatabaseWhereEnum.more:
-        return ">";
-      case DatabaseWhereEnum.moreOrEqual:
-        return ">=";
-      case DatabaseWhereEnum.less:
-        return "<";
-      case DatabaseWhereEnum.lessOrEqual:
-        return "<=";
-    }
-  }
-}
-
-class DatabaseWhereCondition {
-  const DatabaseWhereCondition({
-    required this.param,
-    required this.whereAction,
-    required this.target,
-    this.isTargetAString = false,
-  });
-
-  final String param;
-  final DatabaseWhereEnum whereAction;
-  final String target;
-  final bool isTargetAString;
-
-  String getCondition() {
-    return "$param ${whereAction.getAction()} ${isTargetAString ? "'$target'" : target}";
-  }
-}
-
-// TODO: SQL injection protection
+// Smart database class
+// * If used properly, it has build-in SQL Injection Protection
 abstract class SmartDatabase {
+  static late final DbConfigs configs;
+
   static final Map<Type, String> _objectTables = {
+    Fridge: "Fridges",
     User: "Users",
     FridgeItem: "Items",
     ExpiredFridgeItem: "Expired",
@@ -64,12 +26,13 @@ abstract class SmartDatabase {
 
   static MySQLConnectionPool _getConnection() {
     return MySQLConnectionPool(
-      host: Configs.config.databaseIp,
+      host: configs.databaseIp,
       port: 3306,
       userName: "root",
       password: "root",
       databaseName: "smart_fr_db",
       maxConnections: 1,
+      timeoutMs: 1000, // Timeout 1s per command
     );
   }
 
@@ -79,11 +42,54 @@ abstract class SmartDatabase {
 
     try {
       final results = await pool.execute("""
-          CREATE TABLE Users (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255)); 
-          CREATE TABLE Items (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255), Expiration DATE, Inserted DATE, Amount INT);
-          CREATE TABLE Expired (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(255), Expiration DATE, Removal DATE, Amount INT); 
-          CREATE TABLE Orders (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, ItemList LONGTEXT, OrderDate DATE); 
-          CREATE TABLE CurrentOrder (Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, Item VARCHAR(225), Amount INT); 
+          CREATE TABLE Fridges (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            Name VARCHAR(255) NOT NULL
+          );
+
+          CREATE TABLE Users (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            FridgeId INT NOT NULL,
+            Name VARCHAR(255) NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+          );
+          
+          CREATE TABLE Items (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            FridgeId INT NOT NULL,
+            Name VARCHAR(255) NOT NULL,
+            ExpiredOn DATE NOT NULL,
+            InsertedOn DATE NOT NULL,
+            Amount INT NOT NULL,
+            IsLitres BOOLEAN NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+          );
+          
+          CREATE TABLE Expired (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            FridgeId INT NOT NULL,
+            Name VARCHAR(255) NOT NULL,
+            ExpiredOn DATE NOT NULL,
+            Removal DATE NOT NULL,
+            Amount INT NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+          );
+          
+          CREATE TABLE Orders (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            FridgeId INT NOT NULL,
+            ItemList LONGTEXT NOT NULL,
+            OrderDate DATE NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+          );
+          
+          CREATE TABLE CurrentOrder (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            FridgeId INT NOT NULL,
+            Item VARCHAR(225) NOT NULL,
+            Amount INT NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+          ); 
         """);
     } finally {
       await pool.close();
@@ -99,7 +105,7 @@ abstract class SmartDatabase {
     final pool = _getConnection();
 
     try {
-      // Will transform keys to something like: ` :Name, :Age, ... `
+      // Will transform keys to something like: `:Name, :Age, ...`
       final data = item.getDbValues();
       final keys = data.keys.map((k) => ":$k").join(",");
 
@@ -116,6 +122,7 @@ abstract class SmartDatabase {
 
   // This is required because we cannot just do `T.fromDb(row)` :(
   static T _get<T>(ResultSetRow row) {
+    if (T == Fridge) return Fridge.fromDb(row) as T;
     if (T == User) return User.fromDb(row) as T;
     if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
     if (T == ExpiredFridgeItem) return ExpiredFridgeItem.fromDb(row) as T;
@@ -127,17 +134,38 @@ abstract class SmartDatabase {
   }
 
   static Future<List<T>> getData<T extends BaseDbModel>(
-      {DatabaseWhereCondition? where}) async {
+      Map<String, DbWhereStmt> where) async {
     final table = _objectTables[T]!;
 
     final List<T> items = [];
     final pool = _getConnection();
 
     try {
-      String request = "SELECT * FROM $table";
-      if (where != null) request += " WHERE ${where.getCondition()}";
+      final data = where.map((key, value) => MapEntry(key, value.target));
 
-      final results = await pool.execute(request);
+      final firstWhereStmt = where.entries.firstOrNull;
+      if (firstWhereStmt == null) {
+        throw Exception("Where condition MUST be provided");
+      }
+
+      // Ignore condition for the first `where stmt`
+      final firstWhereStmtStr =
+          "${firstWhereStmt.key} ${firstWhereStmt.value.action.getAction()} :${firstWhereStmt.key}";
+
+      // Map remaining statements including their conditions
+      final restWhereStmts = where.entries
+          .skip(1)
+          .map((e) =>
+              "${e.value.condition.getCondition()} ${e.key} ${e.value.action.getAction()} :${e.key}")
+          .join(" ");
+
+      // Complete where part of SQL query
+      final wherePart = firstWhereStmtStr +
+          (restWhereStmts.isNotEmpty ? " $restWhereStmts" : "");
+
+      final request = "SELECT * FROM $table WHERE $wherePart";
+      final results = await pool.execute(request, data);
+
       items.addAll(results.rows.map((r) => _get<T>(r)));
     } finally {
       await pool.close();
@@ -146,7 +174,6 @@ abstract class SmartDatabase {
     return items;
   }
 
-  // Use simple update for now (update full object)
   static Future<bool> deleteAllTableData<T extends BaseDbModel>() async {
     final table = _objectTables[T]!;
 
@@ -154,7 +181,7 @@ abstract class SmartDatabase {
     final pool = _getConnection();
 
     try {
-      // !TODO: Must contain proper WHERE statment as could be used simultaneously in multiple instances
+      // TODO!: Must contain proper WHERE statment as could be used simultaneously in multiple instances
       final results = await pool.execute("DELETE FROM $table");
 
       isSuccess = results.affectedRows > BigInt.from(0);
@@ -173,12 +200,14 @@ abstract class SmartDatabase {
     final pool = _getConnection();
 
     try {
-      // Will transform keys to something like: ` Name = :Name, Age = :age, ... `
+      // Will transform keys to something like: `Name = :Name, Age = :Age, ...`
       final data = item.getDbValues();
-      final keys = data.keys.map((k) => "$k = :$k").join(",");
+      
+      // Does not include `Id` in `updateSets`
+      final updateSets = data.keys.skipWhile((k) => k == "Id").map((k) => "$k = :$k").join(", ");
 
       final results = await pool.execute(
-          "UPDATE $table SET $keys WHERE Id = ${item.id}", data);
+          "UPDATE $table SET $updateSets WHERE Id = :Id", data);
 
       isSuccess = results.affectedRows > BigInt.from(0);
     } finally {
@@ -197,9 +226,7 @@ abstract class SmartDatabase {
     final pool = _getConnection();
 
     try {
-      // Will transform keys to something like: ` Name = :Name, Age = :age, ... `
       final data = {attr: value};
-
       final results = await pool.execute(
           "UPDATE $table SET $attr = :$attr WHERE Id = $id", data);
 
