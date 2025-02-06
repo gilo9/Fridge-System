@@ -3,44 +3,115 @@ import "dart:convert";
 
 import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
+import "package:intl/intl.dart";
+import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
+
+import "../models/order.dart";
 
 class DriverDashboard extends StatefulWidget {
   const DriverDashboard({super.key});
 
   @override
+
   State<DriverDashboard> createState() => _DriverDashboardState();
+
 }
 
+
+
 class _DriverDashboardState extends State<DriverDashboard> {
-  Row _createOrder(String orderNumber) {
-    String code = _jwtCreator(orderNumber, DateTime.now());
-    Row r = Row(
+  List<Order> orders = [];
+  String _token = "";
+  @override
+  void initState(){
+    super.initState();
+    _loadOrders();
+  }
+
+
+  Future<void> _loadOrders() async {
+    Order order = Order(id: 0, itemList: "Eggs 5, Potatoes 6", orderDate: DateTime.now(),fridgeId: 1);
+     Order order2 = Order(id: 1, itemList: "", orderDate: DateTime.now(),fridgeId: 2);
+     Order order3 =  Order(id: 2, itemList: "", orderDate: DateTime.now(), fridgeId: 3);
+     orders.add(order);
+     orders.add(order2);
+     orders.add(order3);
+   // orders = await (SmartDatabase.getData<Order>({}));
+    setState(()
+    {
+    });
+  }
+  void copyToClipboard(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('Code copied to clipboard')),
+
+    );
+  }
+  _orderScreen(BuildContext context, Order order, bool isAccepted){
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context){
+        return AlertDialog(
+          title: Text("Order: ${order.id}"),
+          content: Text("Items: ${order.itemList}"),
+          actions: [
+            if(isAccepted)(
+            TextButton(
+                onPressed:() {_jwtCreator("sa",DateTime.now());
+                  InAppNotification.showMessage(context,
+                  msg: "Code is now active for 10 minutes",
+                  color: Colors.lightBlueAccent);
+                  copyToClipboard(_token);
+
+                  }, child: Text("Copy Code & Access Fridge"))
+            ),
+            TextButton(
+              onPressed: (){
+                Navigator.of(context).pop();
+              },
+              child: Text("Close"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  _createOrder(Order order, bool isAccepted) {
+
+    Column r =Column(
+    mainAxisAlignment: MainAxisAlignment.start,
+    children: [
+        Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        Text("Order #$orderNumber"),
+        Text("Order #${order.id}"),
         FloatingActionButton(
-            onPressed: () {
-              InAppNotification.showMessage(
-                context,
-                msg: "Code is now active for 10 minutes",
-                color: Colors.lightBlueAccent,
-              );
+            onPressed: () { _orderScreen(context, order, isAccepted);
+              //InAppNotification.showMessage(context,
+              //  msg: "Code is now active for 10 minutes");
             },
-            tooltip: "Get Code",
-            child: Text("Get Code", textAlign: TextAlign.center)),
+            tooltip: "View Order",
+            child: Text("View", textAlign: TextAlign.center)),
         Column(
           children: [
             Text(
-              "Time remaining : 9:59",
+              "Date: ${DateFormat("dd/MM/yyyy").format(order.orderDate)}",
               textAlign: TextAlign.center,
             ),
-            Text("Code: $code")
+            Text("Loc: ${order.fridgeId} ..."),
           ],
         ),
       ],
-    );
-    return r;
+    ),
+      SizedBox(height: 30,),
+    ]);
+    return (r);
   }
   /* void _tokenGenerator() {
     setState(() {
@@ -57,32 +128,45 @@ class _DriverDashboardState extends State<DriverDashboard> {
     final jwtJson = jsonEncode(jwt);
     final jwtBytes = utf8.encode(jwtJson);
     final hash = sha256.convert(jwtBytes).toString();
-
     // Generate a random OTP (6-digit)
-    final chunk = Random.secure().nextInt(hash.length);
-    final otp = hash.substring(chunk - 4, chunk);
+    //final chunk = Random.secure().nextInt(hash.length);
+    final otp = hash.substring(hash.length-4, hash.length);
+    _token = otp;
 
     return otp;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.cyan,
-        title: const Text("Dashboard"),
+        title: const Text("Orders"),
         centerTitle: true,
+        bottom: TabBar(
+        tabs: [
+          Tab(icon: Icon(Icons.local_offer),text: "Offers",),
+          Tab(icon: Icon(Icons.check_circle),text: "Accepted")
+        ],
+        ),
       ),
-      body: Center(
-          child: Column(children: [
-        Text("Orders"),
-        SizedBox(height: 30),
-        _createOrder("1"),
-        SizedBox(height: 30),
-        _createOrder("2"),
-        SizedBox(height: 30),
-        _createOrder("3"),
-      ])),
-    );
+      body: TabBarView(children:[
+        Center(
+          child: orders.isNotEmpty
+              ? Column(
+            children: [
+              SizedBox(height: 50,),
+              for (Order o in orders) (_createOrder(o,true)),
+
+            ],
+          )
+              :const Center(child: Text("There are no Orders")),
+        ),
+        Center(child: Text("Accepted"))
+      ])
+
+    ));
   }
 }
