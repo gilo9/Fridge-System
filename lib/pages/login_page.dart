@@ -35,9 +35,9 @@ class _LoginPageState extends State<LoginPage> {
             SizedBox(height: 100),
             ElevatedButton(
               onPressed: () {
-                Navigator.of(context).pushNamed(Routes.qr);
+                Navigator.of(context).pushNamed(Routes.dashboard);
               },
-              child: Text("Login"),
+              child: Text("Delivery Driver Page"),
             ),
             // TODO: Remove after test passed
             ElevatedButton(

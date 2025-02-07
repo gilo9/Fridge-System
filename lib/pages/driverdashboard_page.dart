@@ -10,6 +10,7 @@ import "package:smart_fridge/helpers/datetime_helper.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 
 import "../models/order.dart";
+import "../routes.dart";
 
 class DriverDashboard extends StatefulWidget {
   const DriverDashboard({super.key});
@@ -25,17 +26,25 @@ class DriverDashboard extends StatefulWidget {
 class _DriverDashboardState extends State<DriverDashboard> {
   List<Order> orders = [];
   String _token = "";
+
+
   @override
   void initState(){
     super.initState();
     _loadOrders();
   }
 
+  void _acceptOrder(Order order){
+    setState(() {
+     // orders[order.id].isAccpeted = true;
+    });
+  }
+
 
   Future<void> _loadOrders() async {
-    Order order = Order(id: 0, itemList: "Eggs 5, Potatoes 6", orderDate: DateTime.now(),fridgeId: 1);
-     Order order2 = Order(id: 1, itemList: "", orderDate: DateTime.now(),fridgeId: 2);
-     Order order3 =  Order(id: 2, itemList: "", orderDate: DateTime.now(), fridgeId: 3);
+    Order order = Order(id: 0, itemList: "Eggs 5,\n Potatoes 6", orderDate: DateTime.now(),fridgeId: 1);
+     Order order2 = Order(id: 1, itemList: "Chicken 5,\n Milk 2", orderDate: DateTime.now(),fridgeId: 2);
+     Order order3 =  Order(id: 2, itemList: "Pie 5,\n Juice 4", orderDate: DateTime.now(), fridgeId: 1);
      orders.add(order);
      orders.add(order2);
      orders.add(order3);
@@ -61,22 +70,31 @@ class _DriverDashboardState extends State<DriverDashboard> {
           title: Text("Order: ${order.id}"),
           content: Text("Items: ${order.itemList}"),
           actions: [
-            if(isAccepted)(
-            TextButton(
-                onPressed:() {_jwtCreator("sa",DateTime.now());
-                  InAppNotification.showMessage(context,
-                  msg: "Code is now active for 10 minutes",
-                  color: Colors.lightBlueAccent);
-                  copyToClipboard(_token);
-
-                  }, child: Text("Copy Code & Access Fridge"))
-            ),
-            TextButton(
+                TextButton(
               onPressed: (){
                 Navigator.of(context).pop();
               },
-              child: Text("Close"),
-            ),
+              child: Text("Close"),),
+            isAccepted ?
+            TextButton(
+                onPressed:() {
+                  _jwtCreator("${order.id}",DateTime.now());
+                  InAppNotification.showMessage(context,
+                    msg: "Code is now active for 10 minutes",
+                    color: Colors.lightBlueAccent);
+                  Navigator.of(context).pushNamed(Routes.verification);
+                  copyToClipboard(_token);
+
+
+                }, child: Text("Copy Code & Access Fridge")):
+            TextButton(
+                onPressed: (){
+                  InAppNotification.showMessage(context,
+                      msg: "Order is not in Accepted Tab",
+                      color: Colors.lightBlueAccent);
+                },
+                child: Text("Accept Order"))
+
           ],
         );
       },
@@ -94,8 +112,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
         Text("Order #${order.id}"),
         FloatingActionButton(
             onPressed: () { _orderScreen(context, order, isAccepted);
-              //InAppNotification.showMessage(context,
-              //  msg: "Code is now active for 10 minutes");
             },
             tooltip: "View Order",
             child: Text("View", textAlign: TextAlign.center)),
@@ -114,11 +130,11 @@ class _DriverDashboardState extends State<DriverDashboard> {
     ]);
     return (r);
   }
-  /* void _tokenGenerator() {
+  void _tokenGenerator(Order o) {
     setState(() {
-      _token = _jwtCreator(inputText, DateTime.now().add(const Duration(minutes: 10)));
+      _token = _jwtCreator("${o.id}", DateTime.now().add(const Duration(minutes: 10)));
     });
-  } */
+  }
 
   String _jwtCreator(final String userId, final DateTime expiryDate) {
     final jwt = {
@@ -136,6 +152,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
 
     return otp;
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -159,15 +177,27 @@ class _DriverDashboardState extends State<DriverDashboard> {
               ? Column(
             children: [
               SizedBox(height: 50,),
-              for (Order o in orders) (_createOrder(o,true)),
+              for (Order o in orders) if(o.fridgeId % 2 == 0) _createOrder(o, false),
 
             ],
           )
               :const Center(child: Text("There are no Orders")),
         ),
-        Center(child: Text("Accepted"))
-      ])
+        orders.isNotEmpty
+        ?
+        Center(child:Column(
+            children: [
+              SizedBox(height: 50),
+              for (Order o in orders) if(o.fridgeId % 2 == 1) _createOrder(o, true),
+            ]
+        ) )
 
-    ));
+          :const Center(child: Text("There are no Orders"))])
+
+
+
+      )
+
+    );
   }
 }
