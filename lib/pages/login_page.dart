@@ -2,7 +2,6 @@ import "package:flutter/material.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/routes.dart";
@@ -56,7 +55,7 @@ class _LoginPageState extends State<LoginPage> {
 
             ElevatedButton(
               onPressed: () {
-                Navigator.of(context).pushNamed(Routes.fridgePage);
+                Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
               },
               child: Text("Fridge Items"),
             ),
@@ -94,7 +93,8 @@ class _LoginPageState extends State<LoginPage> {
                   expiredOn: now.add(Duration(days: 3)),
                   insertedOn: now,
                   amount: 10,
-                  isLitres: false,
+                  alertAmount: 4,
+                  amountType: AmountTypeEnum.kg,
                 );
 
                 final success = await SmartDatabase.insertData(newItem);

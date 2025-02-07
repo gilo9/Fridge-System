@@ -6,6 +6,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:intl/intl.dart";
 import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/helpers/datetime_helper.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 
 import "../models/order.dart";
@@ -101,7 +102,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
         Column(
           children: [
             Text(
-              "Date: ${DateFormat("dd/MM/yyyy").format(order.orderDate)}",
+              "Date: ${DatetimeHelper.dateToStr(order.orderDate)}",
               textAlign: TextAlign.center,
             ),
             Text("Loc: ${order.fridgeId} ..."),

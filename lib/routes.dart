@@ -24,7 +24,7 @@ abstract class Routes {
 
   static const itemsorder = "/itemsorder-page";
 
-  static const fridgePage = "/fridge-items-page";
+  static const fridgeItemsPage = "/fridge-items-page";
 }
 
 final Map<String, WidgetBuilder> appRoutes = {
@@ -44,5 +44,5 @@ final Map<String, WidgetBuilder> appRoutes = {
 
   Routes.itemsorder: (context) => const ItemsorderPage(),
   
-  Routes.fridgePage: (context) => const FridgeItemsPage()
+  Routes.fridgeItemsPage: (context) => const FridgeItemsPage()
 };

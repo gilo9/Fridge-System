@@ -12,11 +12,18 @@ abstract class InAppNotification {
     // If required, Duration & TextStyle may be added
   }) {
     if (isSuccess) {
-      InAppNotification.showMessage(context,
-          msg: successMsg, color: successColor);
+      InAppNotification.showMessage(
+        context,
+        msg: successMsg,
+        color: successColor,
+      );
     } else {
-      InAppNotification.showMessage(context,
-          msg: failureMsg, color: failureColor, duration: Duration(seconds: 2));
+      InAppNotification.showMessage(
+        context,
+        msg: failureMsg,
+        color: failureColor,
+        duration: Duration(seconds: 2),
+      );
     }
   }
 

@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/helpers/datetime_helper.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
 
@@ -41,8 +42,6 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
     }
   }
 
-  String _formatDate(DateTime date) => DateFormat("dd/MM/yyyy").format(date);
-
   Future<void> _chooseDate(BuildContext context) async {
     final DateTime? chosen = await showDatePicker(
       context: context,
@@ -67,8 +66,8 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
           children: [
             SizedBox(height: 10),
             Text(item.name),
-            Text("Expiring on: ${_formatDate(item.expiredOn)}"),
-            Text("Inserted on: ${_formatDate(item.insertedOn)}"),
+            Text("Expiring on: ${DatetimeHelper.dateToStr(item.expiredOn)}"),
+            Text("Inserted on: ${DatetimeHelper.dateToStr(item.insertedOn)}"),
             Text("Amount : ${item.amount} ${item.amountType}"),
           ],
         ),

@@ -3,6 +3,7 @@ import "dart:io";
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/helpers/datetime_helper.dart";
 
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/database/smart_database.dart";
@@ -151,8 +152,6 @@ class _OrdersPageState extends State<OrdersPage> {
     }
   }
 
-  String _formatDate(DateTime date) => DateFormat("dd/MM/yyyy").format(date);
-
   Widget _getItemCard(Order order) {
     return Card(
       color: Colors.white70,
@@ -172,7 +171,7 @@ class _OrdersPageState extends State<OrdersPage> {
                     ),
                   ),
                   subtitle: Text(
-                    _formatDate(order.orderDate),
+                    DatetimeHelper.dateToStr(order.orderDate),
                     textAlign: TextAlign.left,
                     style: TextStyle(
                       fontSize: 15.0,
