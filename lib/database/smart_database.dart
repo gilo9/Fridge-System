@@ -63,7 +63,8 @@ abstract class SmartDatabase {
           CREATE TABLE Users (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
             FridgeId INT NOT NULL,
-            Name VARCHAR(255) NOT NULL,
+            Email VARCHAR(255) NOT NULL UNIQUE,
+            PasswordHash VARCHAR(255) NOT NULL,
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
           );
           

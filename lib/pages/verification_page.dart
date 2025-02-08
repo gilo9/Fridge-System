@@ -82,9 +82,7 @@ class _VerificationPageState extends State<VerificationPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: <Widget>[
-            const Text(
-              "Please enter the 4-Digit Fridge Code:"
-            ),
+            const Text("Please enter the 4-Digit Fridge Code:"),
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (int i = 0; i < 4; i++) roundedRectangle(),
             ]),

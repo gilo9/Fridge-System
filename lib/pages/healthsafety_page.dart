@@ -78,7 +78,7 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Health and Safety")),
+      appBar: AppBar(title: const Text("Health and Safety")),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,

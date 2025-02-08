@@ -330,7 +330,7 @@ class _OrdersPageState extends State<OrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Orders and History")),
+      appBar: AppBar(title: const Text("Orders and History")),
       body: _getBody(),
     );
   }

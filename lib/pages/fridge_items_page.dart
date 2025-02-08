@@ -97,7 +97,7 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Fridge Items")),
+      appBar: AppBar(title: const Text("Fridge Items")),
       body: _getBody(),
     );
   }

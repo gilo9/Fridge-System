@@ -161,9 +161,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          backgroundColor: Colors.cyan,
           title: const Text("Orders"),
-          centerTitle: true,
           bottom: TabBar(
             tabs: [
               Tab(

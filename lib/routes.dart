@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 import "package:smart_fridge/pages/driverdashboard_page.dart";
 import "package:smart_fridge/pages/fridge_items_page.dart";
 import "package:smart_fridge/pages/login_page.dart";
+import "package:smart_fridge/pages/register_page.dart";
 import "package:smart_fridge/pages/verification_page.dart";
 import "package:smart_fridge/pages/healthsafety_page.dart";
 import "package:smart_fridge/pages/orders_page.dart";
@@ -26,8 +27,7 @@ abstract class Routes {
   static final Map<String, WidgetBuilder> appRoutes = {
     // Login & Register pages
     login: (context) => const LoginPage(),
-    // TODO: Add registration
-    // Routes.register: (context) => const RegistrationPage(),
+    register: (context) => const RegisterPage(),
 
     // General pages
     verification: (context) => const VerificationPage(),
