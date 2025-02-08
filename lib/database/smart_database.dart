@@ -3,11 +3,12 @@ import "package:smart_fridge/database/db_configs.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/models/base_db.dart";
-import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/user.dart";
 import "package:smart_fridge/models/fridge_item.dart";
+import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/models/order.dart";
+import "package:smart_fridge/models/current_order.dart";
 
 // Smart database class
 // * If used properly, it has build-in SQL Injection Protection
@@ -18,9 +19,23 @@ abstract class SmartDatabase {
     Fridge: "Fridges",
     User: "Users",
     FridgeItem: "FridgeItems",
+    FridgeAlert: "FridgeAlerts",
     Order: "Orders",
     CurrentOrder: "CurrentOrder"
   };
+
+  // This is required because we cannot just do `T.fromDb(row)` :(
+  static T _get<T>(ResultSetRow row) {
+    if (T == Fridge) return Fridge.fromDb(row) as T;
+    if (T == User) return User.fromDb(row) as T;
+    if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
+    if (T == FridgeAlert) return FridgeAlert.fromDb(row) as T;
+    if (T == Order) return Order.fromDb(row) as T;
+    if (T == CurrentOrder) return CurrentOrder.fromDb(row) as T;
+
+    // Error case
+    throw ArgumentError();
+  }
 
   static MySQLConnectionPool _getConnection() {
     return MySQLConnectionPool(
@@ -62,6 +77,15 @@ abstract class SmartDatabase {
             AlertAmount INT NOT NULL,
             AmountType ENUM('Kg', 'Litres', 'Units') NOT NULL,
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+          );
+
+          CREATE TABLE FridgeAlerts (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            FridgeId INT NOT NULL,
+            FridgeItemId INT NOT NULL,
+            Status ENUM('Active', 'Delivering', 'Fulfilled') NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id),
+            FOREIGN KEY (FridgeItemId) REFERENCES FridgeItems(Id)
           );
           
           CREATE TABLE Orders (
@@ -107,18 +131,6 @@ abstract class SmartDatabase {
     }
 
     return isSuccess;
-  }
-
-  // This is required because we cannot just do `T.fromDb(row)` :(
-  static T _get<T>(ResultSetRow row) {
-    if (T == Fridge) return Fridge.fromDb(row) as T;
-    if (T == User) return User.fromDb(row) as T;
-    if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
-    if (T == Order) return Order.fromDb(row) as T;
-    if (T == CurrentOrder) return CurrentOrder.fromDb(row) as T;
-
-    // Error case
-    throw ArgumentError();
   }
 
   static Future<List<T>> getData<T extends BaseDbModel>(
@@ -190,9 +202,12 @@ abstract class SmartDatabase {
     try {
       // Will transform keys to something like: `Name = :Name, Age = :Age, ...`
       final data = item.getDbValues();
-      
+
       // Does not include `Id` in `updateSets`
-      final updateSets = data.keys.skipWhile((k) => k == "Id").map((k) => "$k = :$k").join(", ");
+      final updateSets = data.keys
+          .skipWhile((k) => k == "Id")
+          .map((k) => "$k = :$k")
+          .join(", ");
 
       final results = await pool.execute(
           "UPDATE $table SET $updateSets WHERE Id = :Id", data);

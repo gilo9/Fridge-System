@@ -16,14 +16,18 @@ class FridgeItem extends BaseDbModel {
     required this.amountType,
   });
 
+  // TODO: use asserts or other to ensure non-negative `amount(s)`.
+
   final int fridgeId;
   final String name;
   final DateTime expiredOn;
   final DateTime insertedOn;
   int amount; // not final to allow quick edits
-  final int alertAmount;  // When reaches or below (less or equal) this amount - alert would be created for this product
 
-  final AmountTypeEnum amountType;
+  // When reaches or below (less or equal) this amount - alert would be created for this product
+  final int alertAmount;
+
+  final AmountType amountType;
 
   @override
   factory FridgeItem.fromDb(ResultSetRow row) => FridgeItem(
@@ -34,7 +38,7 @@ class FridgeItem extends BaseDbModel {
         insertedOn: DbConvert.getDate(row, "InsertedOn"),
         amount: DbConvert.getInt(row, "Amount"),
         alertAmount: DbConvert.getInt(row, "AlertAmount"),
-        amountType: AmountTypeEnum.fromStr(DbConvert.getStr(row, "AmountType")),
+        amountType: AmountType.fromStr(DbConvert.getStr(row, "AmountType")),
       );
 
   @override
@@ -50,7 +54,7 @@ class FridgeItem extends BaseDbModel {
       };
 }
 
-enum AmountTypeEnum {
+enum AmountType {
   kg,
   litres,
   units;
@@ -58,18 +62,25 @@ enum AmountTypeEnum {
   @override
   String toString() {
     switch (this) {
-      case AmountTypeEnum.kg: return "Kg";
-      case AmountTypeEnum.litres: return "Litres";
-      case AmountTypeEnum.units: return "Units";
+      case AmountType.kg:
+        return "Kg";
+      case AmountType.litres:
+        return "Litres";
+      case AmountType.units:
+        return "Units";
     }
   }
 
-  factory AmountTypeEnum.fromStr(String str) {
+  factory AmountType.fromStr(String str) {
     switch (str) {
-      case "Kg": return AmountTypeEnum.kg;
-      case "Litres": return AmountTypeEnum.litres;
-      case "Units": return AmountTypeEnum.units;
-      default: throw ArgumentError();
+      case "Kg":
+        return AmountType.kg;
+      case "Litres":
+        return AmountType.litres;
+      case "Units":
+        return AmountType.units;
+      default:
+        throw ArgumentError();
     }
   }
 }

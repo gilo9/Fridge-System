@@ -1,11 +1,11 @@
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/storage/in_app_storage.dart";
 import "package:smart_fridge/helpers/datetime_helper.dart";
 import "package:smart_fridge/models/fridge_item.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
 
 class HealthSafetyPage extends StatefulWidget {
   const HealthSafetyPage({super.key});
@@ -78,11 +78,7 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.cyan,
-        title: Text("Health and Safety"),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text("Health and Safety")),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,

@@ -1,11 +1,11 @@
 import "package:flutter/material.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
 
-import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/models/fridge_item.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/models/fridge_item.dart";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -18,11 +18,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.cyan,
-        title: Text("Login"),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text("Login")),
       body: Center(
         child: Column(
           children: [
@@ -94,7 +90,7 @@ class _LoginPageState extends State<LoginPage> {
                   insertedOn: now,
                   amount: 10,
                   alertAmount: 4,
-                  amountType: AmountTypeEnum.kg,
+                  amountType: AmountType.kg,
                 );
 
                 final success = await SmartDatabase.insertData(newItem);

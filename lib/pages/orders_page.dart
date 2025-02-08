@@ -1,16 +1,16 @@
 import "dart:io";
 
-import "package:intl/intl.dart";
 import "package:flutter/material.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
-import "package:smart_fridge/helpers/datetime_helper.dart";
 
-import "package:smart_fridge/notifications/in_app_notification.dart";
-import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/models/current_order.dart";
-import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/helpers/datetime_helper.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/models/order.dart";
+import "package:smart_fridge/models/current_order.dart";
+import "package:smart_fridge/theme.dart";
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -220,15 +220,8 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   Widget _getBody() {
-    if (isLoading) {
-      return Center(
-        child: const CircularProgressIndicator(
-          strokeWidth: 10,
-          color: Colors.blueGrey,
-          strokeCap: StrokeCap.round,
-        ),
-      );
-    }
+    if (isLoading) return Center(child: AppTheme.progressCircle);
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
@@ -337,11 +330,7 @@ class _OrdersPageState extends State<OrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.cyan,
-        title: Text("Orders and History"),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text("Orders and History")),
       body: _getBody(),
     );
   }

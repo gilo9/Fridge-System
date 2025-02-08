@@ -1,13 +1,14 @@
 import "dart:io";
 
 import "package:flutter/material.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/models/current_order.dart";
-import "package:smart_fridge/models/fridge_item.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/models/fridge_item.dart";
+import "package:smart_fridge/models/current_order.dart";
+import "package:smart_fridge/theme.dart";
 
 class ItemsorderPage extends StatefulWidget {
   const ItemsorderPage({super.key});
@@ -196,15 +197,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   }
 
   Widget _getBody() {
-    if (isLoading) {
-      return Center(
-        child: const CircularProgressIndicator(
-          strokeWidth: 10,
-          color: Colors.blueGrey,
-          strokeCap: StrokeCap.round,
-        ),
-      );
-    }
+    if (isLoading) return Center(child: AppTheme.progressCircle);
 
     return SingleChildScrollView(
       child: Center(
@@ -237,11 +230,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.cyan,
-        title: Text("Fridge Items"),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text("Order Items")),
       body: _getBody(),
     );
   }

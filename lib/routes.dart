@@ -15,34 +15,26 @@ abstract class Routes {
 
   // General pages
   static const verification = "/verification-page";
-
   static const health = "/healthsafety-page";
-
   static const dashboard = "/driverdashboard-page";
-
   static const orders = "/orders-page";
-
   static const itemsorder = "/itemsorder-page";
-
   static const fridgeItemsPage = "/fridge-items-page";
+
+  ////
+
+  static final Map<String, WidgetBuilder> appRoutes = {
+    // Login & Register pages
+    login: (context) => const LoginPage(),
+    // TODO: Add registration
+    // Routes.register: (context) => const RegistrationPage(),
+
+    // General pages
+    verification: (context) => const VerificationPage(),
+    health: (context) => const HealthSafetyPage(),
+    dashboard: (context) => const DriverDashboard(),
+    orders: (context) => const OrdersPage(),
+    itemsorder: (context) => const ItemsorderPage(),
+    fridgeItemsPage: (context) => const FridgeItemsPage()
+  };
 }
-
-final Map<String, WidgetBuilder> appRoutes = {
-  // Login & Register pages
-  Routes.login: (context) => const LoginPage(),
-  // TODO: Add registration
-  // Routes.register: (context) => const RegistrationPage(),
-
-  // General pages
-  Routes.verification: (context) => const VerificationPage(),
-
-  Routes.health: (context) => const HealthSafetyPage(),
-
-  Routes.dashboard: (context) => const DriverDashboard(),
-
-  Routes.orders: (context) => const OrdersPage(),
-
-  Routes.itemsorder: (context) => const ItemsorderPage(),
-  
-  Routes.fridgeItemsPage: (context) => const FridgeItemsPage()
-};

@@ -1,16 +1,18 @@
 import "dart:async" show Timer;
 
-import "package:flutter/services.dart";
 import "package:intl/intl.dart";
 import "package:flutter/material.dart";
-import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:flutter/services.dart";
 
+import "package:smart_fridge/theme.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/helpers/datetime_helper.dart";
-import "package:smart_fridge/models/fridge_item.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/helpers/datetime_helper.dart";
+import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/models/fridge_item.dart";
+import "package:smart_fridge/models/fridge_alert.dart";
 
 class FridgeItemsPage extends StatefulWidget {
   const FridgeItemsPage({super.key});
@@ -21,6 +23,7 @@ class FridgeItemsPage extends StatefulWidget {
 
 class _FridgeItemsPageState extends State<FridgeItemsPage> {
   List<FridgeItem> fridgeItems = [];
+  List<FridgeAlert> fridgeAlerts = [];
   bool isLoading = false;
 
   Timer? _timer;
@@ -29,15 +32,19 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
   @override
   void initState() {
     super.initState();
-    _getItems();
+    _getItems(withLoading: true);
+
+    // After update every `interval`, NOT show loading, so it will be like instant page update
     _timer = Timer.periodic(updateInterval, (timer) => _getItems());
   }
 
-  Future<void> _getItems() async {
+  Future<void> _getItems({bool withLoading = false}) async {
     try {
-      // setState(() => isLoading = true);
+      if (withLoading) setState(() => isLoading = true);
 
       final todayDateStr = DateFormat("yyyy-MM-dd").format(DateTime.now());
+
+      // Get items that are not yet expired only
       final items = await SmartDatabase.getData<FridgeItem>({
         // FridgeItem.fridgeId
         "FridgeId": DbWhereStmt(
@@ -45,56 +52,98 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
           action: DatabaseWhereActionEnum.equals,
           target: InAppStorage.fridgeId,
         ),
-        // FridgeItem.expiredOn
-        "ExpiredOn": DbWhereStmt(
+        // // FridgeItem.expiredOn
+        // "ExpiredOn": DbWhereStmt(
+        //   condition: DatabaseWhereConditionEnum.and,
+        //   action: DatabaseWhereActionEnum.moreOrEqual,
+        //   target: todayDateStr,
+        // ),
+      });
+
+      // Get only active or in-progress alerts
+      final alerts = await SmartDatabase.getData<FridgeAlert>({
+        // FridgeAlert.fridgeId
+        "FridgeId": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
-          action: DatabaseWhereActionEnum.moreOrEqual,
-          target: todayDateStr,
+          action: DatabaseWhereActionEnum.equals,
+          target: InAppStorage.fridgeId,
+        ),
+        // FridgeAlert.status
+        "Status": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.notEquals,
+          target: AlertStatus.fulfilled.toString(),
         ),
       });
 
       setState(() {
-        // Sort by name
+        // Sort items by name
         fridgeItems = items
           ..sort(
               (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+        // Set alerts
+        fridgeAlerts = alerts;
       });
     } catch (e) {
-      // In case of error - unset loaded items
+      // In case of error - unset loaded items & alerts
       fridgeItems = [];
+      fridgeAlerts = [];
     } finally {
-      setState(() => isLoading = false);
+      if (withLoading) setState(() => isLoading = false);
     }
   }
 
-  Future<void> _updateDb(BuildContext context, FridgeItem item) async {
-    final success = await SmartDatabase.updateSingleAttr<FridgeItem>(
-        item.id, item.amount, "Amount");
-
-    if (context.mounted) {
-      InAppNotification.showSuccessOrFailure(context, isSuccess: success);
-    }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Fridge Items")),
+      body: _getBody(),
+    );
   }
 
-  Future<void> _increaseItemAmount(FridgeItem item, {int amount = 1}) async {
-    // TODO: any maximum limits?
+  Widget _getBody() {
+    if (isLoading) return Center(child: AppTheme.progressCircle);
 
-    setState(() => item.amount += amount);
-    await _updateDb(context, item);
+    return Column(children: [
+      Expanded(
+          child: Stack(children: [
+        SingleChildScrollView(
+            child: Center(
+                child: Column(children: [
+          if (fridgeItems.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 100),
+              child: Text("Fridge is empty :("),
+            )
+          else
+            for (final fridgeItem in fridgeItems)
+              _FridgeItemWidget(
+                item: fridgeItem,
+                alert: fridgeAlerts
+                    .where((a) => a.fridgeItemId == fridgeItem.id)
+                    .firstOrNull,
+                openItemDialog: openItemDialog,
+              ),
+        ]))),
+        Positioned(
+            bottom: 20,
+            right: 20,
+            child: ElevatedButton(
+                onPressed: () => openItemDialog(context, "Add New Item", null),
+                child: Row(children: [
+                  Icon(Icons.add_outlined, size: 20, color: Colors.white),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 5),
+                    child: Text("Add Item"),
+                  ),
+                ])))
+      ]))
+    ]);
   }
 
-  Future<void> _decreaseItemAmount(FridgeItem item, {int amount = 1}) async {
-    if (item.amount <= 0) {
-      InAppNotification.showMessage(context,
-          color: Colors.yellowAccent, msg: "Amount is already at minimum (0)");
-      return;
-    }
-
-    setState(() => item.amount -= amount);
-    await _updateDb(context, item);
-  }
-
-  Future<void> openItemDialog(String title, FridgeItem? fridgeItem) async {
+  Future<void> openItemDialog(
+      BuildContext context, String title, FridgeItem? fridgeItem) async {
     return showDialog<bool?>(
       context: context,
       // Not allow to click outside of the popup to close it
@@ -108,8 +157,100 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
     });
   }
 
-  Widget _getFridgeItemCard(FridgeItem fridgeItem) {
-    final alerted = fridgeItem.amount <= fridgeItem.alertAmount;
+  @override
+  void dispose() {
+    // Prevent timer being orphaned and related memory leaks
+    _timer?.cancel();
+    super.dispose();
+  }
+}
+
+class _FridgeItemWidget extends StatefulWidget {
+  const _FridgeItemWidget({
+    required this.item,
+    required this.alert,
+    required this.openItemDialog,
+  });
+
+  final FridgeItem item;
+  final FridgeAlert? alert;
+  final Future<void> Function(BuildContext, String, FridgeItem?) openItemDialog;
+
+  @override
+  _FridgeItemWidgetState createState() => _FridgeItemWidgetState();
+}
+
+class _FridgeItemWidgetState extends State<_FridgeItemWidget> {
+  late FridgeAlert? alert = widget.alert;
+  bool isUpdating = false;
+
+  Future<void> _updateDb(BuildContext context, FridgeItem item) async {
+    final success = await SmartDatabase.updateSingleAttr<FridgeItem>(
+        item.id, item.amount, "Amount");
+
+    if (context.mounted && !success) {
+      InAppNotification.showMessage(
+        context,
+        msg: "Unexcepted error happen during amount change",
+        color: Colors.redAccent,
+        duration: Duration(seconds: 2),
+      );
+    }
+
+    if (item.amount <= item.alertAmount && alert == null) {
+      // Amount reaches threshold value - create Alert
+      final newAlert = FridgeAlert(
+        id: 0, // New alert
+        fridgeId: InAppStorage.fridgeId,
+        fridgeItemId: item.id,
+        status: AlertStatus.active,
+      );
+
+      final alertCreatedSuccess = await SmartDatabase.insertData(newAlert);
+      if (context.mounted) {
+        InAppNotification.showSuccessOrFailure(
+          context,
+          isSuccess: alertCreatedSuccess,
+          successMsg: "Alert Has Been Created for this item",
+          successColor: Colors.blueAccent,
+          failureMsg: "Unexcepted error happen during alert creation",
+        );
+      }
+
+      // Add alert to alerts list
+      if (alertCreatedSuccess) alert = newAlert;
+    }
+  }
+
+  Future<void> _updateItemAmount(FridgeItem item,
+      {required bool isIncrement}) async {
+    if (item.amount <= 0 && !isIncrement) {
+      InAppNotification.showMessage(context,
+          color: Colors.yellowAccent, msg: "Amount is already at minimum (0)");
+      return;
+    }
+
+    setState(() => isUpdating = true);
+    isIncrement ? item.amount++ : item.amount--;
+    await _updateDb(context, item);
+    setState(() => isUpdating = false);
+  }
+
+  IconButton _getButtonIcon(IconData icon, Future<void> Function() onPressed) {
+    final iconColour =
+        isUpdating ? Colors.green.shade200 : Colors.green.shade700;
+
+    return IconButton(
+      onPressed: isUpdating ? null : () async => await onPressed(),
+      icon: Icon(icon, color: iconColour, size: 30),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // * widget.item.amount <= widget.item.alertAmount
+    final alerted = alert?.status == AlertStatus.active;
+    final alertInDelivery = alert?.status == AlertStatus.delivering;
     return Padding(
       padding: const EdgeInsets.all(8),
       child: Container(
@@ -118,139 +259,60 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: alerted ? Colors.red : Colors.grey.withAlpha(128),
+              color: alertInDelivery
+                  ? Colors.yellow
+                  : alerted
+                      ? Colors.red
+                      : Colors.grey.withAlpha(128),
               blurRadius: 2,
               spreadRadius: 1,
             ),
           ],
         ),
         child: ListTile(
-          title: Text(fridgeItem.name, style: TextStyle(fontSize: 18)),
+          title: Text(widget.item.name, style: TextStyle(fontSize: 18)),
           minLeadingWidth: 0,
           leading: Container(
             width: 5,
             decoration: BoxDecoration(
-              color: alerted ? Colors.red : Colors.green.shade200,
+              color: alertInDelivery
+                  ? Colors.yellow
+                  : alerted
+                      ? Colors.red
+                      : Colors.green.shade200,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Amount: ${fridgeItem.amount} ${fridgeItem.amountType}",
+              Text("Amount: ${widget.item.amount} ${widget.item.amountType}",
                   style: TextStyle(fontSize: 12)),
-              Text("Expires: ${DatetimeHelper.dateToStr(fridgeItem.expiredOn)}",
+              Text(
+                  "Expires: ${DatetimeHelper.dateToStr(widget.item.expiredOn)}",
                   style: TextStyle(fontSize: 12)),
             ],
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min, // Prevent full width
             children: [
-              IconButton(
-                onPressed: () => _decreaseItemAmount(fridgeItem),
-                icon: Icon(Icons.remove_circle_rounded,
-                    color: Colors.green.shade700, size: 30),
-              ),
-              IconButton(
-                onPressed: () => _increaseItemAmount(fridgeItem),
-                icon: Icon(Icons.add_circle_rounded,
-                    color: Colors.green.shade700, size: 30),
-              ),
-              IconButton(
-                onPressed: () => openItemDialog("Update Item", fridgeItem),
-                icon: Icon(Icons.edit_outlined,
-                    color: Colors.green.shade700, size: 30),
-              )
+              _getButtonIcon(
+                  Icons.remove_circle_rounded,
+                  () async =>
+                      await _updateItemAmount(widget.item, isIncrement: false)),
+              _getButtonIcon(
+                  Icons.add_circle_rounded,
+                  () async =>
+                      await _updateItemAmount(widget.item, isIncrement: true)),
+              _getButtonIcon(
+                  Icons.edit_outlined,
+                  () async => await widget.openItemDialog(
+                      context, "Update Item", widget.item)),
             ],
           ),
         ),
       ),
     );
-  }
-
-  Widget _getBody() {
-    if (isLoading) {
-      return Center(
-        child: const CircularProgressIndicator(
-          strokeWidth: 10,
-          color: Colors.blueGrey,
-          strokeCap: StrokeCap.round,
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
-            children: [
-              SingleChildScrollView(
-                child: Center(
-                  child: Column(
-                    children: [
-                      if (fridgeItems.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 100),
-                          child: Text("Fridge is empty :("),
-                        )
-                      else
-                        for (final fridgeItem in fridgeItems)
-                          _getFridgeItemCard(fridgeItem)
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 20,
-                right: 20,
-                child: ElevatedButton(
-                  onPressed: () => openItemDialog("Add New Item", null),
-                  child: Row(
-                    children: [
-                      Icon(Icons.add_outlined, size: 20, color: Colors.white),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 5),
-                        child: Text("Add Item"),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        // TODO: Apply for all app bars
-        shadowColor: Colors.white,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        title: Text(
-          "Fridge Items",
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.green,
-            fontSize: 24,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      backgroundColor: Colors.white,
-      body: _getBody(),
-    );
-  }
-
-  @override
-  void dispose() {
-    // Prevent timer being orphaned and related memory leaks
-    _timer?.cancel();
-    super.dispose();
   }
 }
 
@@ -272,7 +334,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
 
   late final bool isUpdate = widget.selectedItem != null;
 
-  AmountTypeEnum amountType = AmountTypeEnum.kg;
+  AmountType amountType = AmountType.kg;
 
   @override
   void initState() {
@@ -400,7 +462,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
                 ),
               ),
               SizedBox(width: 20),
-              DropdownMenu<AmountTypeEnum>(
+              DropdownMenu<AmountType>(
                 menuStyle: MenuStyle(
                   padding: WidgetStateProperty.fromMap(
                       {WidgetState.any: EdgeInsets.zero}),
@@ -414,8 +476,8 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
                     if (newValue != null) amountType = newValue;
                   });
                 },
-                dropdownMenuEntries: AmountTypeEnum.values
-                    .map((option) => DropdownMenuEntry<AmountTypeEnum>(
+                dropdownMenuEntries: AmountType.values
+                    .map((option) => DropdownMenuEntry<AmountType>(
                           value: option,
                           label: option.toString(),
                           style: ButtonStyle(
@@ -457,11 +519,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
           children: [
             ElevatedButton(
               onPressed: Navigator.of(context).pop,
-              style: ElevatedButton.styleFrom(
-                side: BorderSide(color: Colors.green, width: 2),
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.green,
-              ),
+              style: AppTheme.buttonStyle["secondary"],
               child: Text("Cancel"),
             ),
             ElevatedButton(
