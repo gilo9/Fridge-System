@@ -65,7 +65,7 @@ class _OrdersPageState extends State<OrdersPage> {
         List<String> itemName = lineSplit[1].split(",");
         CurrentOrder orderSave = CurrentOrder(
           id: 0,
-          fridgeId: InAppStorage.fridgeId,
+          fridgeId: InAppStorage.fridgeId!,
           item: itemName[0].replaceAll(" ", ""),
           amount: int.parse(lineSplit[2]),
         );
@@ -94,7 +94,7 @@ class _OrdersPageState extends State<OrdersPage> {
       hold = stringOrder[i].split(".");
       CurrentOrder holdOrder = CurrentOrder(
         id: 0,
-        fridgeId: InAppStorage.fridgeId,
+        fridgeId: InAppStorage.fridgeId!,
         item: hold[0],
         amount: int.parse(hold[1]),
       );
@@ -121,9 +121,11 @@ class _OrdersPageState extends State<OrdersPage> {
         orderList = orderList.substring(0, orderList.length - 1);
         final newOrder = Order(
           id: 0,
-          fridgeId: InAppStorage.fridgeId,
+          fridgeId: InAppStorage.fridgeId!,
           itemList: orderList,
           orderDate: now,
+          driverId: null,
+          status: OrderStatus.created,
         );
 
         await SmartDatabase.insertData(newOrder);
@@ -267,7 +269,7 @@ class _OrdersPageState extends State<OrdersPage> {
                                   IconButton(
                                     onPressed: () async {
                                       await Navigator.of(context)
-                                          .pushNamed(Routes.itemsorder);
+                                          .pushNamed(Routes.itemsOrder);
 
                                       // Get items from DB
                                       await _getOrders();

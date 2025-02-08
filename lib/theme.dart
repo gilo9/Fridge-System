@@ -25,12 +25,20 @@ abstract class AppTheme {
         borderSide: BorderSide(color: Colors.green, width: 2),
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
+      errorBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.red),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.red, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
       labelStyle: TextStyle(color: Colors.black),
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: Colors.blueGrey,
-      selectionColor: Colors.black12,
-      selectionHandleColor: Colors.cyan.shade900,
+      cursorColor: Colors.green.shade200,
+      selectionColor: Colors.green.shade100,
+      selectionHandleColor: Colors.green.shade900,
     ),
   );
 
@@ -46,9 +54,27 @@ abstract class AppTheme {
     ),
   };
 
+  // Widgets //
   static const progressCircle = CircularProgressIndicator(
     strokeWidth: 10,
     color: Colors.blueGrey,
     strokeCap: StrokeCap.round,
   );
+
+  static ShaderMask getGradientIcon(
+    IconData icon, {
+    double size = 128,
+    // Colors.green.shade300
+    Color leftColourGradient = const Color.fromRGBO(129, 199, 132, 1),
+    // Colors.cyan.shade700
+    Color rightColourGradient = const Color.fromRGBO(0, 151, 167, 1),
+    // This colour is applied to like full icon, so it gets combined with full gradient
+    Color iconColor = Colors.white,
+  }) =>
+      ShaderMask(
+        shaderCallback: (s) =>
+            LinearGradient(colors: [leftColourGradient, rightColourGradient])
+                .createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
+        child: Icon(icon, size: size, color: iconColor),
+      );
 }

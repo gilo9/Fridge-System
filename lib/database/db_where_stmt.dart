@@ -1,7 +1,8 @@
 class DbWhereStmt {
-  const DbWhereStmt({required this.condition, required this.action, required this.target});
+  const DbWhereStmt(
+      {required this.condition, required this.action, required this.target});
   final DatabaseWhereConditionEnum condition; // Ignored in the first statement
-  final DatabaseWhereActionEnum action;
+  final DatabaseWhereActionEnum action;   // If action is `inListInt` but target is not List<int> errors to be expected
   final dynamic target;
 }
 
@@ -19,14 +20,14 @@ enum DatabaseWhereConditionEnum {
   }
 }
 
-
 enum DatabaseWhereActionEnum {
   equals,
   notEquals,
   more,
   moreOrEqual,
   less,
-  lessOrEqual;
+  lessOrEqual,
+  inListInt;
 
   String getAction() {
     switch (this) {
@@ -42,6 +43,8 @@ enum DatabaseWhereActionEnum {
         return "<";
       case DatabaseWhereActionEnum.lessOrEqual:
         return "<=";
+      case DatabaseWhereActionEnum.inListInt:
+        return "IN";
     }
   }
 }

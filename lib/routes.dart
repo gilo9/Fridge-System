@@ -1,13 +1,13 @@
 import "package:flutter/material.dart";
 
-import "package:smart_fridge/pages/driverdashboard_page.dart";
+import "package:smart_fridge/pages/driver_dashboard_page.dart";
 import "package:smart_fridge/pages/fridge_items_page.dart";
 import "package:smart_fridge/pages/login_page.dart";
 import "package:smart_fridge/pages/register_page.dart";
 import "package:smart_fridge/pages/verification_page.dart";
 import "package:smart_fridge/pages/healthsafety_page.dart";
 import "package:smart_fridge/pages/orders_page.dart";
-import "package:smart_fridge/pages/itemsorder_page.dart";
+import "package:smart_fridge/pages/items_order_page.dart";
 
 abstract class Routes {
   // Login & Register pages
@@ -16,10 +16,10 @@ abstract class Routes {
 
   // General pages
   static const verification = "/verification-page";
-  static const health = "/healthsafety-page";
-  static const dashboard = "/driverdashboard-page";
+  static const healthSafefy = "/health-safety-page";
+  static const driverDashboard = "/driver-dashboard-page";
   static const orders = "/orders-page";
-  static const itemsorder = "/itemsorder-page";
+  static const itemsOrder = "/items-order-page";
   static const fridgeItemsPage = "/fridge-items-page";
 
   ////
@@ -31,10 +31,10 @@ abstract class Routes {
 
     // General pages
     verification: (context) => const VerificationPage(),
-    health: (context) => const HealthSafetyPage(),
-    dashboard: (context) => const DriverDashboard(),
+    healthSafefy: (context) => const HealthSafetyPage(),
+    driverDashboard: (context) => const DriverDashboard(),
     orders: (context) => const OrdersPage(),
-    itemsorder: (context) => const ItemsorderPage(),
+    itemsOrder: (context) => const ItemsorderPage(),
     fridgeItemsPage: (context) => const FridgeItemsPage()
   };
 }

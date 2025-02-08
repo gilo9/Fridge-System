@@ -2,12 +2,16 @@ import "dart:convert";
 
 import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
-import "package:flutter/services.dart";
+import "package:flutter/services.dart" show Clipboard, ClipboardData;
+import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/models/fridge.dart";
 
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/helpers/datetime_helper.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/order.dart";
+import "package:smart_fridge/storage/in_app_storage.dart";
 
 class DriverDashboard extends StatefulWidget {
   const DriverDashboard({super.key});
@@ -17,7 +21,9 @@ class DriverDashboard extends StatefulWidget {
 }
 
 class _DriverDashboardState extends State<DriverDashboard> {
-  List<Order> orders = [];
+  List<Order> freeOrders = [];
+  List<Order> acceptedOrders = [];
+  Map<int, String> fridgeAddresses = {};
   String _token = "";
 
   @override
@@ -33,27 +39,58 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   Future<void> _loadOrders() async {
-    Order order1 = Order(
-      id: 0,
-      itemList: "Eggs 5,\n Potatoes 6",
-      orderDate: DateTime.now(),
-      fridgeId: 1,
-    );
-    Order order2 = Order(
-      id: 1,
-      itemList: "Chicken 5,\n Milk 2",
-      orderDate: DateTime.now(),
-      fridgeId: 2,
-    );
-    Order order3 = Order(
-      id: 2,
-      itemList: "Pie 5,\n Juice 4",
-      orderDate: DateTime.now(),
-      fridgeId: 1,
-    );
-    orders.addAll([order1, order2, order3]);
-    // orders = await (SmartDatabase.getData<Order>({}));
-    setState(() {});
+    if (InAppStorage.userId == null) {
+      throw Exception("User is not logged in?!?!");
+    }
+
+    // TODO: possible to combine all statments below into a single query using updated AND/OR (conditional) logic & JOIN statement
+    /// Not added due to lack of time :(
+    final dbFreeOrders = await SmartDatabase.getData<Order>({
+      // Order.status
+      "Status": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: OrderStatus.created,
+      ),
+    });
+
+    final dbAcceptedOrders = await SmartDatabase.getData<Order>({
+      // Order.status
+      "DriverId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: InAppStorage.userId,
+      ),
+      // Order.status
+      "Status": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: OrderStatus.assigned,
+      ),
+    });
+
+    final fridgeIds = (<int>{
+      ...dbFreeOrders.map((o) => o.fridgeId),
+      ...dbAcceptedOrders.map((o) => o.fridgeId)
+    }).toList();
+
+    final dbFridges = await SmartDatabase.getData<Fridge>({
+      // Fridge.id
+      "Id": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.inListInt,
+        target: fridgeIds,
+      ),
+    });
+
+    // Convert fridges to Map<`Id`, `Address`>
+    final dbFridgeAddresses = {for (final f in dbFridges) f.id: f.address};
+
+    setState(() {
+      freeOrders = dbFreeOrders;
+      acceptedOrders = dbAcceptedOrders;
+      fridgeAddresses = dbFridgeAddresses;
+    });
   }
 
   void copyToClipboard(String text) {
@@ -102,33 +139,29 @@ class _DriverDashboardState extends State<DriverDashboard> {
     );
   }
 
-  _createOrder(Order order, bool isAccepted) {
-    Column r = Column(mainAxisAlignment: MainAxisAlignment.start, children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          Text("Order #${order.id}"),
-          FloatingActionButton(
-            onPressed: () {
-              _orderScreen(context, order, isAccepted);
-            },
-            tooltip: "View Order",
-            child: Text("View", textAlign: TextAlign.center),
-          ),
-          Column(
-            children: [
-              Text(
-                "Date: ${DatetimeHelper.dateToStr(order.orderDate)}",
-                textAlign: TextAlign.center,
-              ),
-              Text("Loc: ${order.fridgeId} ..."),
-            ],
-          ),
-        ],
-      ),
-      SizedBox(height: 30),
-    ]);
-    return (r);
+  _getOrderCard(Order order, bool isAccepted) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        Text("Order #${order.id}"),
+        FloatingActionButton(
+          onPressed: () {
+            _orderScreen(context, order, isAccepted);
+          },
+          tooltip: "View Order",
+          child: Text("View", textAlign: TextAlign.center),
+        ),
+        Column(
+          children: [
+            Text(
+              "Date: ${DatetimeHelper.dateToStr(order.orderDate)}",
+              textAlign: TextAlign.center,
+            ),
+            Text("Address: ${fridgeAddresses[order.fridgeId]}"),
+          ],
+        ),
+      ],
+    );
   }
 
   void _tokenGenerator(Order o) {
@@ -175,26 +208,25 @@ class _DriverDashboardState extends State<DriverDashboard> {
         body: TabBarView(
           children: [
             Center(
-              child: orders.isNotEmpty
+              child: freeOrders.isNotEmpty
                   ? Column(
                       children: [
-                        SizedBox(
-                          height: 50,
-                        ),
-                        for (Order o in orders)
-                          if (o.fridgeId % 2 == 0) _createOrder(o, false),
+                        SizedBox(height: 50),
+                        for (final order in freeOrders)
+                          _getOrderCard(order, false),
                       ],
                     )
-                  : const Center(child: Text("There are no Orders")),
+                  : Text("There are no Orders"),
             ),
-            orders.isNotEmpty
-                ? Center(
-                    child: Column(children: [
-                    SizedBox(height: 50),
-                    for (Order o in orders)
-                      if (o.fridgeId % 2 == 1) _createOrder(o, true),
-                  ]))
-                : const Center(child: Text("There are no Orders")),
+            Center(
+              child: acceptedOrders.isNotEmpty
+                  ? Column(children: [
+                      SizedBox(height: 50),
+                      for (final order in acceptedOrders)
+                        _getOrderCard(order, true),
+                    ])
+                  : Text("There are no Orders"),
+            ),
           ],
         ),
       ),

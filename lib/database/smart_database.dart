@@ -21,7 +21,7 @@ abstract class SmartDatabase {
     FridgeItem: "FridgeItems",
     FridgeAlert: "FridgeAlerts",
     Order: "Orders",
-    CurrentOrder: "CurrentOrder"
+    CurrentOrder: "CurrentOrders"
   };
 
   // This is required because we cannot just do `T.fromDb(row)` :(
@@ -57,15 +57,17 @@ abstract class SmartDatabase {
       final results = await pool.execute("""
           CREATE TABLE Fridges (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            Name VARCHAR(255) NOT NULL
+            Name VARCHAR(255) NOT NULL,
+            Address VARCHAR(512) NOT NULL
           );
 
           CREATE TABLE Users (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            FridgeId INT NOT NULL,
+            FridgeId INT NULL,
             Email VARCHAR(255) NOT NULL UNIQUE,
             PasswordHash VARCHAR(255) NOT NULL,
-            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+            Role ENUM('Head Chef', 'Chef', 'Driver') NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE
           );
           
           CREATE TABLE FridgeItems (
@@ -77,7 +79,7 @@ abstract class SmartDatabase {
             Amount INT NOT NULL,
             AlertAmount INT NOT NULL,
             AmountType ENUM('Kg', 'Litres', 'Units') NOT NULL,
-            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE
           );
 
           CREATE TABLE FridgeAlerts (
@@ -85,8 +87,8 @@ abstract class SmartDatabase {
             FridgeId INT NOT NULL,
             FridgeItemId INT NOT NULL,
             Status ENUM('Active', 'Delivering', 'Fulfilled') NOT NULL,
-            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id),
-            FOREIGN KEY (FridgeItemId) REFERENCES FridgeItems(Id)
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE,
+            FOREIGN KEY (FridgeItemId) REFERENCES FridgeItems(Id) ON DELETE CASCADE
           );
           
           CREATE TABLE Orders (
@@ -94,15 +96,18 @@ abstract class SmartDatabase {
             FridgeId INT NOT NULL,
             ItemList LONGTEXT NOT NULL,
             OrderDate DATE NOT NULL,
-            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+            DriverId INT NULL,
+            Status ENUM('Created', 'Assigned', 'Delivered') NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE,
+            FOREIGN KEY (DriverId) REFERENCES Users(Id) ON DELETE CASCADE
           );
           
-          CREATE TABLE CurrentOrder (
+          CREATE TABLE CurrentOrders (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
             FridgeId INT NOT NULL,
             Item VARCHAR(225) NOT NULL,
             Amount INT NOT NULL,
-            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE
           ); 
         """);
     } finally {
@@ -112,26 +117,25 @@ abstract class SmartDatabase {
     return true;
   }
 
-  static Future<bool> insertData<T extends BaseDbModel>(T item) async {
+  static Future<int?> insertData<T extends BaseDbModel>(T item) async {
     final table = _objectTables[T]!;
-
-    bool isSuccess = false;
     final pool = _getConnection();
 
+    int? newItemId;
     try {
       // Will transform keys to something like: `:Name, :Age, ...`
       final data = item.getDbValues();
       final keys = data.keys.map((k) => ":$k").join(",");
 
-      final results =
+      final result =
           await pool.execute("INSERT INTO $table VALUES ($keys)", data);
 
-      isSuccess = results.affectedRows > BigInt.from(0);
+      newItemId = result.lastInsertID.toInt();
     } finally {
       await pool.close();
     }
 
-    return isSuccess;
+    return newItemId;
   }
 
   static Future<List<T>> getData<T extends BaseDbModel>(
@@ -154,11 +158,15 @@ abstract class SmartDatabase {
           "${firstWhereStmt.key} ${firstWhereStmt.value.action.getAction()} :${firstWhereStmt.key}";
 
       // Map remaining statements including their conditions
-      final restWhereStmts = where.entries
-          .skip(1)
-          .map((e) =>
-              "${e.value.condition.getCondition()} ${e.key} ${e.value.action.getAction()} :${e.key}")
-          .join(" ");
+      final restWhereStmts = where.entries.skip(1).map((e) {
+        // Use a bit different logic for `inListInt` case (Adding brackets for value and tranforming it into SQL list)
+        // Errors to be expected if action is `inListInt` but value is not List<int> type
+        final target = e.value.action != DatabaseWhereActionEnum.inListInt
+            ? ":${e.key}"
+            : "(${(e.key as List<int>).join(", ")})";
+
+        return "${e.value.condition.getCondition()} ${e.key} ${e.value.action.getAction()} $target";
+      }).join(" ");
 
       // Complete where part of SQL query
       final wherePart = firstWhereStmtStr +

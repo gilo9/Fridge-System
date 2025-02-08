@@ -201,12 +201,13 @@ class _FridgeItemWidgetState extends State<_FridgeItemWidget> {
       // Amount reaches threshold value - create Alert
       final newAlert = FridgeAlert(
         id: 0, // New alert
-        fridgeId: InAppStorage.fridgeId,
+        fridgeId: InAppStorage.fridgeId!,
         fridgeItemId: item.id,
         status: AlertStatus.active,
       );
 
-      final alertCreatedSuccess = await SmartDatabase.insertData(newAlert);
+      final alertCreatedSuccess =
+          await SmartDatabase.insertData(newAlert) != null;
       if (context.mounted) {
         InAppNotification.showSuccessOrFailure(
           context,
@@ -390,7 +391,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
 
     final item = FridgeItem(
       id: isUpdate ? widget.selectedItem!.id : 0,
-      fridgeId: InAppStorage.fridgeId,
+      fridgeId: InAppStorage.fridgeId!,
       name: name,
       expiredOn: DatetimeHelper.strToDate(expiresOn),
       insertedOn: isUpdate ? widget.selectedItem!.insertedOn : DateTime.now(),
@@ -401,7 +402,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
 
     final success = isUpdate
         ? await SmartDatabase.updateData(item)
-        : await SmartDatabase.insertData(item);
+        : await SmartDatabase.insertData(item) != null;
     if (!context.mounted) return;
 
     // TODO: currently `Fail` part is triggered during Update if nothing was updated

@@ -56,9 +56,10 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
       if (loadcheck == true) {
         setState(() => isLoading = true);
       }
+      // ... I think it is a bad idea to save it into a file (a: Mikhail)
       final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
       List<String> fileLines = [];
-      if (file.exists() == false) {
+      if (!await file.exists()) {
         fileLines = [];
       } else {
         fileLines = await file.readAsLines();
@@ -69,7 +70,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
         List<String> itemName = lineSplit[1].split(",");
         CurrentOrder orderSave = CurrentOrder(
           id: 0,
-          fridgeId: InAppStorage.fridgeId,
+          fridgeId: InAppStorage.fridgeId!,
           item: itemName[0].replaceAll(" ", ""),
           amount: int.parse(lineSplit[2]),
         );
@@ -117,7 +118,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
     if (found == false) {
       final newOrderItem = CurrentOrder(
         id: 0,
-        fridgeId: InAppStorage.fridgeId,
+        fridgeId: InAppStorage.fridgeId!,
         item: itema,
         amount: amount,
       );

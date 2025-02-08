@@ -54,14 +54,23 @@ class _LoginPageState extends State<LoginPage> {
       }
 
       if (context.mounted) {
+        final success = user != null;
         InAppNotification.showSuccessOrFailure(
           context,
-          isSuccess: user != null,
+          isSuccess: success,
           successMsg: "Login successfull",
           failureMsg: "Login unsuccessfull",
         );
 
-        Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
+        if (success) {
+          if (user.role == UserRole.headChef) {
+            Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
+          } else if (user.role == UserRole.chef) {
+            Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
+          } else if (user.role == UserRole.driver) {
+            Navigator.of(context).pushNamed(Routes.driverDashboard);
+          }
+        }
       }
     }
   }
@@ -71,75 +80,80 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       appBar: AppBar(title: const Text("Login")),
       body: Padding(
-        padding: EdgeInsets.all(16.0),
-        child: Center(
-          child: Column(
-            children: [
-              ShaderMask(
-                shaderCallback: (s) => LinearGradient(
-                        colors: [Colors.indigo.shade900, Colors.cyan.shade100])
-                    .createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
-                child: const Icon(Icons.food_bank_outlined,
-                    size: 128, color: Colors.blueGrey),
-              ),
-              const SizedBox(height: 30),
-              Form(
-                key: formKey,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: emailController,
-                      decoration: InputDecoration(labelText: "Email"),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return "Please enter your email";
-                        }
+        padding: EdgeInsets.only(left: 16, right: 16),
+        child: SingleChildScrollView(
+          child: Center(
+            child: Column(
+              children: [
+                Image.asset("assets/logo.png", height: 128, width: 128),
+                const SizedBox(height: 30),
+                Form(
+                  key: formKey,
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: emailController,
+                        decoration: InputDecoration(labelText: "Email"),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return "Please enter your email";
+                          }
 
-                        //validate email regex
-                        // [a-zA-Z0-9._%+-] name
-                        // @[a-zA-Z0-9.-] domain
-                        // [a-zA-Z]{2,} top-level domain
+                          //validate email regex
+                          // [a-zA-Z0-9._%+-] name
+                          // @[a-zA-Z0-9.-] domain
+                          // [a-zA-Z]{2,} top-level domain
 
-                        if (!RegExp(
-                                r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
-                            .hasMatch(value)) {
-                          return "Enter a valid email";
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      controller: passwordController,
-                      decoration: InputDecoration(labelText: "Password"),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return "Please enter your password";
-                        }
-                        if (value.length < 6) {
-                          return "Password must be at least 6 characters long";
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 30),
-                    ElevatedButton(
-                      onPressed: () => login(context),
-                      child: const Text("Login"),
-                    ),
-                    ElevatedButton(
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(Routes.register),
-                      style: AppTheme.buttonStyle["secondary"],
-                      child: const Text("Register"),
-                    ),
-                  ],
+                          if (!RegExp(
+                                  r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+                              .hasMatch(value)) {
+                            return "Enter a valid email";
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        controller: passwordController,
+                        decoration: InputDecoration(labelText: "Password"),
+                        obscureText: true, // Hide password
+                        obscuringCharacter: "*",
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return "Please enter your password";
+                          }
+                          if (value.length < 6) {
+                            return "Password must be at least 6 characters long";
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 30),
+                      ElevatedButton(
+                        onPressed: () => login(context),
+                        child: const Text("Login"),
+                      ),
+                      ElevatedButton(
+                        onPressed: () =>
+                            Navigator.of(context).pushNamed(Routes.register),
+                        style: AppTheme.buttonStyle["secondary"],
+                        child: const Text("Register"),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
   }
 }
