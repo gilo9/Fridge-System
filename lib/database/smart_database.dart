@@ -138,6 +138,17 @@ abstract class SmartDatabase {
     return newItemId;
   }
 
+  static String _getWhereSingleStmt(MapEntry<String, DbWhereStmt> stmt,
+      {bool isFirst = false}) {
+    final target = stmt.value.action != DatabaseWhereActionEnum.inListInt
+        ? ":${stmt.key}"
+        : "(${(stmt.value.target as List<int>).join(", ")})";
+
+    // Ignore condition for the first `where stmt`
+    final condition = isFirst ? "" : "${stmt.value.condition.getCondition()} ";
+    return "$condition${stmt.key} ${stmt.value.action.getAction()} $target";
+  }
+
   static Future<List<T>> getData<T extends BaseDbModel>(
       Map<String, DbWhereStmt> where) async {
     final table = _objectTables[T]!;
@@ -153,20 +164,11 @@ abstract class SmartDatabase {
         throw Exception("Where condition MUST be provided");
       }
 
-      // Ignore condition for the first `where stmt`
+      // Map where statements
       final firstWhereStmtStr =
-          "${firstWhereStmt.key} ${firstWhereStmt.value.action.getAction()} :${firstWhereStmt.key}";
-
-      // Map remaining statements including their conditions
-      final restWhereStmts = where.entries.skip(1).map((e) {
-        // Use a bit different logic for `inListInt` case (Adding brackets for value and tranforming it into SQL list)
-        // Errors to be expected if action is `inListInt` but value is not List<int> type
-        final target = e.value.action != DatabaseWhereActionEnum.inListInt
-            ? ":${e.key}"
-            : "(${(e.key as List<int>).join(", ")})";
-
-        return "${e.value.condition.getCondition()} ${e.key} ${e.value.action.getAction()} $target";
-      }).join(" ");
+          _getWhereSingleStmt(firstWhereStmt, isFirst: true);
+      final restWhereStmts =
+          where.entries.skip(1).map(_getWhereSingleStmt).join(" ");
 
       // Complete where part of SQL query
       final wherePart = firstWhereStmtStr +

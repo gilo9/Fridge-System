@@ -57,7 +57,8 @@ abstract class AppTheme {
   // Widgets //
   static const progressCircle = CircularProgressIndicator(
     strokeWidth: 10,
-    color: Colors.blueGrey,
+    // Colors.blueGrey.shade300
+    color: Color.fromRGBO(144, 164, 174, 1),
     strokeCap: StrokeCap.round,
   );
 
@@ -68,7 +69,7 @@ abstract class AppTheme {
     Color leftColourGradient = const Color.fromRGBO(129, 199, 132, 1),
     // Colors.cyan.shade700
     Color rightColourGradient = const Color.fromRGBO(0, 151, 167, 1),
-    // This colour is applied to like full icon, so it gets combined with full gradient
+    // The `iconColor` colour is applied to like full icon, so it gets combined with all gradient components
     Color iconColor = Colors.white,
   }) =>
       ShaderMask(

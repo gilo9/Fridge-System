@@ -94,20 +94,10 @@ class _LoginPageState extends State<LoginPage> {
                       TextFormField(
                         controller: emailController,
                         decoration: InputDecoration(labelText: "Email"),
+                        keyboardType: TextInputType.emailAddress,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
                             return "Please enter your email";
-                          }
-
-                          //validate email regex
-                          // [a-zA-Z0-9._%+-] name
-                          // @[a-zA-Z0-9.-] domain
-                          // [a-zA-Z]{2,} top-level domain
-
-                          if (!RegExp(
-                                  r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
-                              .hasMatch(value)) {
-                            return "Enter a valid email";
                           }
                           return null;
                         },
@@ -120,10 +110,7 @@ class _LoginPageState extends State<LoginPage> {
                         obscuringCharacter: "*",
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return "Please enter your password";
-                          }
-                          if (value.length < 6) {
-                            return "Password must be at least 6 characters long";
+                            return "Please enter password";
                           }
                           return null;
                         },

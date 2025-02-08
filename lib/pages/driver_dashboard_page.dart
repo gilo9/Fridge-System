@@ -74,14 +74,16 @@ class _DriverDashboardState extends State<DriverDashboard> {
       ...dbAcceptedOrders.map((o) => o.fridgeId)
     }).toList();
 
-    final dbFridges = await SmartDatabase.getData<Fridge>({
-      // Fridge.id
-      "Id": DbWhereStmt(
-        condition: DatabaseWhereConditionEnum.and,
-        action: DatabaseWhereActionEnum.inListInt,
-        target: fridgeIds,
-      ),
-    });
+    final dbFridges = fridgeIds.isNotEmpty
+        ? await SmartDatabase.getData<Fridge>({
+            // Fridge.id
+            "Id": DbWhereStmt(
+              condition: DatabaseWhereConditionEnum.and,
+              action: DatabaseWhereActionEnum.inListInt,
+              target: fridgeIds,
+            ),
+          })
+        : <Fridge>[];
 
     // Convert fridges to Map<`Id`, `Address`>
     final dbFridgeAddresses = {for (final f in dbFridges) f.id: f.address};
@@ -196,12 +198,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
         appBar: AppBar(
           title: const Text("Orders"),
           bottom: TabBar(
+            // TODO: if TabBar is used in more places, move the styles to theme (`AppTheme.theme -> tabBarTheme`)
+            labelColor: Colors.green.shade700,
+            indicatorColor: Colors.green.shade700,
             tabs: [
-              Tab(
-                icon: Icon(Icons.local_offer),
-                text: "Offers",
-              ),
-              Tab(icon: Icon(Icons.check_circle), text: "Accepted")
+              const Tab(icon: Icon(Icons.local_offer), text: "Offers"),
+              const Tab(icon: Icon(Icons.check_circle), text: "Accepted")
             ],
           ),
         ),

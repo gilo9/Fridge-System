@@ -3,6 +3,7 @@ import "dart:convert" show utf8;
 import "package:crypto/crypto.dart" show sha256;
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:smart_fridge/custom_widgets/loader.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge.dart";
@@ -35,8 +36,11 @@ class _RegisterPageState extends State<RegisterPage> {
   final GlobalKey<FormFieldState> fridgeAddressKey =
       GlobalKey<FormFieldState>();
 
+  bool loading = false;
+
   UserRole role = UserRole.headChef;
   bool get isHeadChef => role == UserRole.headChef;
+  bool get isChef => role == UserRole.chef;
 
   Future<void> register(BuildContext context) async {
     if (!formKey.currentState!.validate()) return;
@@ -45,16 +49,21 @@ class _RegisterPageState extends State<RegisterPage> {
     String password = passwordController.text;
     String fridgeName = fridgeNameController.text.trim();
     String fridgeAddress = fridgeAddressController.text.trim();
-    int? fridgeId = int.tryParse(fridgeIdController.text);
+    int? fridgeIdChef = int.tryParse(fridgeIdController.text);
 
-    if (!isHeadChef && fridgeId == null) {
+    if (isChef && fridgeIdChef == null) {
       InAppNotification.showMessage(context,
           msg: "Invalid Fridge ID", color: Colors.red);
       return;
     }
 
+    // Show loading
+    Loader loader = Loader();
+    loader.show(context);
+
     int? newFridgeId;
     if (isHeadChef) {
+      // If Head Chef - create Fridge assigned
       Fridge newFridge = Fridge(
         id: 0,
         name: fridgeName,
@@ -74,16 +83,28 @@ class _RegisterPageState extends State<RegisterPage> {
       if (!fridgeCreated) return;
     }
 
+    // Create (Register) a new User
+    // Driver does not have Fridge details
+    final fridgeId = isHeadChef
+        ? newFridgeId!
+        : isChef
+            ? fridgeIdChef!
+            : null;
+
     User newUser = User(
       id: 0,
       email: email,
       passwordHash: sha256.convert(utf8.encode(password)).toString(),
-      fridgeId: isHeadChef ? newFridgeId! : fridgeId!,
+      fridgeId: fridgeId,
       role: role,
     );
 
     final success = await SmartDatabase.insertData(newUser) != null;
     if (context.mounted) {
+      // Hide loading
+      loader.hide(context);
+
+      // Show success/failure message
       InAppNotification.showSuccessOrFailure(
         context,
         isSuccess: success,
@@ -92,6 +113,7 @@ class _RegisterPageState extends State<RegisterPage> {
         duration: Duration(seconds: 2),
       );
 
+      // If all good - go back to Login page
       if (success) {
         Navigator.of(context).pushReplacementNamed(Routes.login);
       }
@@ -110,6 +132,7 @@ class _RegisterPageState extends State<RegisterPage> {
             Radio<UserRole>(
               value: userRole,
               groupValue: role,
+              activeColor: Colors.green.shade600,
               onChanged: (value) => onPressed(),
             ),
             Text(userRole.toString()),
@@ -240,7 +263,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             return null;
                           },
                         )
-                      ] else
+                      ] else if (isChef)
                         TextFormField(
                           key: fridgeIdKey,
                           controller: fridgeIdController,
