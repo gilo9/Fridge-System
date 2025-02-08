@@ -12,6 +12,7 @@ import "package:smart_fridge/helpers/datetime_helper.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/theme.dart";
 
 class DriverDashboard extends StatefulWidget {
   const DriverDashboard({super.key});
@@ -104,37 +105,44 @@ class _DriverDashboardState extends State<DriverDashboard> {
   _orderScreen(BuildContext context, Order order, bool isAccepted) {
     showDialog(
       context: context,
+      // Make background just a little darker
+      barrierColor: Colors.black.withAlpha(64),
       builder: (BuildContext context) {
         return AlertDialog(
+          backgroundColor: Colors.white,
           title: Text("Order: ${order.id}"),
           content: Text("Items: ${order.itemList}"),
           actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text("Close"),
+            Row(
+              children: [
+                ElevatedButton(
+                  onPressed: Navigator.of(context).pop,
+                  style: AppTheme.buttonStyle["secondary"],
+                  child: Text("Close"),
+                ),
+                SizedBox(width: 20),
+                isAccepted
+                    ? ElevatedButton(
+                        onPressed: () {
+                          _jwtCreator("${order.id}", DateTime.now());
+                          InAppNotification.showMessage(context,
+                              msg: "Code is now active for 10 minutes",
+                              color: Colors.lightBlueAccent);
+                          Navigator.of(context).pushNamed(Routes.verification);
+                          copyToClipboard(_token);
+                        },
+                        child: Text("Copy Code &\nAccess Fridge"),
+                      )
+                    : ElevatedButton(
+                        onPressed: () {
+                          InAppNotification.showMessage(context,
+                              msg: "Order is not in Accepted Tab",
+                              color: Colors.lightBlueAccent);
+                        },
+                        child: Text("Accept Order"),
+                      ),
+              ],
             ),
-            isAccepted
-                ? TextButton(
-                    onPressed: () {
-                      _jwtCreator("${order.id}", DateTime.now());
-                      InAppNotification.showMessage(context,
-                          msg: "Code is now active for 10 minutes",
-                          color: Colors.lightBlueAccent);
-                      Navigator.of(context).pushNamed(Routes.verification);
-                      copyToClipboard(_token);
-                    },
-                    child: Text("Copy Code & Access Fridge"),
-                  )
-                : TextButton(
-                    onPressed: () {
-                      InAppNotification.showMessage(context,
-                          msg: "Order is not in Accepted Tab",
-                          color: Colors.lightBlueAccent);
-                    },
-                    child: Text("Accept Order"),
-                  ),
           ],
         );
       },
@@ -142,27 +150,35 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   _getOrderCard(Order order, bool isAccepted) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        Text("Order #${order.id}"),
-        FloatingActionButton(
-          onPressed: () {
-            _orderScreen(context, order, isAccepted);
-          },
-          tooltip: "View Order",
-          child: Text("View", textAlign: TextAlign.center),
-        ),
-        Column(
-          children: [
-            Text(
-              "Date: ${DatetimeHelper.dateToStr(order.orderDate)}",
-              textAlign: TextAlign.center,
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          Text("Order #${order.id}"),
+          ElevatedButton(
+            onPressed: () {
+              _orderScreen(context, order, isAccepted);
+            },
+            child: Text("View", textAlign: TextAlign.center),
+          ),
+          SizedBox(
+            width: 160,
+            child: Column(
+              children: [
+                Text(
+                  "Date: ${DatetimeHelper.dateToStr(order.orderDate)}",
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  "Address: ${fridgeAddresses[order.fridgeId]}",
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
-            Text("Address: ${fridgeAddresses[order.fridgeId]}"),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -213,7 +229,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
               child: freeOrders.isNotEmpty
                   ? Column(
                       children: [
-                        SizedBox(height: 50),
                         for (final order in freeOrders)
                           _getOrderCard(order, false),
                       ],
@@ -223,7 +238,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
             Center(
               child: acceptedOrders.isNotEmpty
                   ? Column(children: [
-                      SizedBox(height: 50),
                       for (final order in acceptedOrders)
                         _getOrderCard(order, true),
                     ])

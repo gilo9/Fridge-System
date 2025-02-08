@@ -5,6 +5,7 @@ import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
 
 import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/storage/in_app_storage.dart";
 
 class VerificationPage extends StatefulWidget {
   const VerificationPage({super.key});
@@ -33,7 +34,7 @@ class _VerificationPageState extends State<VerificationPage> {
     final jwtJson = jsonEncode(jwt);
     final jwtBytes = utf8.encode(jwtJson);
     final hash = sha256.convert(jwtBytes).toString();
-    final fridgeId = 1;
+    final fridgeId = InAppStorage.fridgeId;
     // Generate a random OTP (6-digit)
     final chunk = Random.secure().nextInt(hash.length);
     final otp = hash.substring(chunk - 4, chunk);
@@ -51,7 +52,7 @@ class _VerificationPageState extends State<VerificationPage> {
       ),
       child: Center(
         child: SizedBox(
-          height: 100,
+          height: 80,
           child: TextField(
             style: const TextStyle(fontSize: 30),
             textAlign: TextAlign.center,
@@ -66,7 +67,7 @@ class _VerificationPageState extends State<VerificationPage> {
                   OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
               counterText: "",
               hintText: "",
-              contentPadding: const EdgeInsets.symmetric(vertical: 50),
+              contentPadding: const EdgeInsets.symmetric(vertical: 25),
             ),
           ),
         ),
@@ -86,15 +87,11 @@ class _VerificationPageState extends State<VerificationPage> {
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (int i = 0; i < 4; i++) roundedRectangle(),
             ]),
-            FloatingActionButton(
+            ElevatedButton(
               onPressed: () {
                 Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
               },
-              tooltip: "Open Fridge",
-              child: const Text(
-                "Open Fridge",
-                textAlign: TextAlign.center,
-              ),
+              child: const Text("Open Fridge"),
             ),
           ],
         ),
