@@ -7,7 +7,6 @@ import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/user.dart";
 import "package:smart_fridge/models/fridge_item.dart";
-import "package:smart_fridge/models/expired_fridge_item.dart";
 import "package:smart_fridge/models/order.dart";
 
 // Smart database class
@@ -18,8 +17,7 @@ abstract class SmartDatabase {
   static final Map<Type, String> _objectTables = {
     Fridge: "Fridges",
     User: "Users",
-    FridgeItem: "Items",
-    ExpiredFridgeItem: "Expired",
+    FridgeItem: "FridgeItems",
     Order: "Orders",
     CurrentOrder: "CurrentOrder"
   };
@@ -55,24 +53,15 @@ abstract class SmartDatabase {
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
           );
           
-          CREATE TABLE Items (
+          CREATE TABLE FridgeItems (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
             FridgeId INT NOT NULL,
             Name VARCHAR(255) NOT NULL,
             ExpiredOn DATE NOT NULL,
             InsertedOn DATE NOT NULL,
             Amount INT NOT NULL,
-            IsLitres BOOLEAN NOT NULL,
-            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
-          );
-          
-          CREATE TABLE Expired (
-            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            FridgeId INT NOT NULL,
-            Name VARCHAR(255) NOT NULL,
-            ExpiredOn DATE NOT NULL,
-            Removal DATE NOT NULL,
-            Amount INT NOT NULL,
+            AlertAmount INT NOT NULL,
+            AmountType ENUM('Kg', 'Litres', 'Units') NOT NULL,
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
           );
           
@@ -126,7 +115,6 @@ abstract class SmartDatabase {
     if (T == Fridge) return Fridge.fromDb(row) as T;
     if (T == User) return User.fromDb(row) as T;
     if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
-    if (T == ExpiredFridgeItem) return ExpiredFridgeItem.fromDb(row) as T;
     if (T == Order) return Order.fromDb(row) as T;
     if (T == CurrentOrder) return CurrentOrder.fromDb(row) as T;
 

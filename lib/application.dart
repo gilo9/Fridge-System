@@ -10,21 +10,24 @@ class Application extends StatelessWidget {
       initialRoute: Routes.login,
       routes: appRoutes,
       theme: ThemeData(
+        useMaterial3: true,
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.cyan.shade800,
-            foregroundColor: Colors.indigo.shade200,
+            backgroundColor: Colors.green,
+            foregroundColor: Colors.white,
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(
+          enabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Colors.green),
             borderRadius: BorderRadius.all(Radius.circular(10)),
           ),
+          activeIndicatorBorder: BorderSide(width: 5),
           focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(width: 2),
+            borderSide: BorderSide(color: Colors.green, width: 2),
             borderRadius: BorderRadius.all(Radius.circular(10)),
           ),
-          labelStyle: TextStyle(color: Colors.blueGrey, fontSize: 16),
+          labelStyle: TextStyle(color: Colors.black)
         ),
         textSelectionTheme: TextSelectionThemeData(
           cursorColor: Colors.blueGrey,

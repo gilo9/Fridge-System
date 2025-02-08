@@ -12,7 +12,8 @@ class FridgeItem extends BaseDbModel {
     required this.expiredOn,
     required this.insertedOn,
     required this.amount,
-    required this.isLitres,
+    required this.alertAmount,
+    required this.amountType,
   });
 
   final int fridgeId;
@@ -20,10 +21,9 @@ class FridgeItem extends BaseDbModel {
   final DateTime expiredOn;
   final DateTime insertedOn;
   int amount; // not final to allow quick edits
+  final int alertAmount;  // When reaches or below (less or equal) this amount - alert would be created for this product
 
-  // If `isLitres` is true, use 'litres' else use 'kg'
-  final bool isLitres;
-  String get amountType => isLitres ? "litres" : "kg";
+  final AmountTypeEnum amountType;
 
   @override
   factory FridgeItem.fromDb(ResultSetRow row) => FridgeItem(
@@ -33,7 +33,8 @@ class FridgeItem extends BaseDbModel {
         expiredOn: DbConvert.getDate(row, "ExpiredOn"),
         insertedOn: DbConvert.getDate(row, "InsertedOn"),
         amount: DbConvert.getInt(row, "Amount"),
-        isLitres: DbConvert.getBool(row, "IsLitres"),
+        alertAmount: DbConvert.getInt(row, "AlertAmount"),
+        amountType: AmountTypeEnum.fromStr(DbConvert.getStr(row, "AmountType")),
       );
 
   @override
@@ -44,6 +45,31 @@ class FridgeItem extends BaseDbModel {
         "ExpiredOn": DateFormat("yyyy-MM-dd").format(expiredOn),
         "InsertedOn": DateFormat("yyyy-MM-dd").format(insertedOn),
         "Amount": amount,
-        "IsLitres": isLitres,
+        "AlertAmount": alertAmount,
+        "AmountType": amountType.toString(),
       };
+}
+
+enum AmountTypeEnum {
+  kg,
+  litres,
+  units;
+
+  @override
+  String toString() {
+    switch (this) {
+      case AmountTypeEnum.kg: return "Kg";
+      case AmountTypeEnum.litres: return "Litres";
+      case AmountTypeEnum.units: return "Units";
+    }
+  }
+
+  factory AmountTypeEnum.fromStr(String str) {
+    switch (str) {
+      case "Kg": return AmountTypeEnum.kg;
+      case "Litres": return AmountTypeEnum.litres;
+      case "Units": return AmountTypeEnum.units;
+      default: throw ArgumentError();
+    }
+  }
 }
