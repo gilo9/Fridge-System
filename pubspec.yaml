@@ -31,6 +31,9 @@ dependencies:
   flutter:
     sdk: flutter
 
+  #Secure storage
+  flutter_secure_storage: ^9.0.0
+
   # Basic encryption
   crypto: ^3.0.6
 

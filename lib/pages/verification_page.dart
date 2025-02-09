@@ -3,9 +3,12 @@ import "dart:convert";
 
 import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
+import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+
+import "../notifications/in_app_notification.dart";
 
 class VerificationPage extends StatefulWidget {
   const VerificationPage({super.key});
@@ -15,8 +18,54 @@ class VerificationPage extends StatefulWidget {
 }
 
 class _VerificationPageState extends State<VerificationPage> {
+
+  final List<TextEditingController> controllers = List.generate(4, (index) => TextEditingController());
+  final List<FocusNode> _focusNodes = List.generate(4, (index) => FocusNode());
+  final secureStorage = FlutterSecureStorage();
   String _token = "";
   String inputText = "";
+
+
+  @override
+  void initState() {
+    super.initState();
+    for (int i=0;i<4;i++){
+      controllers[i].addListener(_updateInput);
+    }
+  }
+
+  @override void dispose(){
+    for (int i=0;i<4;i++){
+      controllers[i].dispose();
+      _focusNodes[i].dispose();
+    }
+    super.dispose();
+  }
+
+  void _onDigitEntered(String value,int index){
+
+    if (value.isNotEmpty && index <3){
+      _focusNodes[index+1].requestFocus();
+    }else if(value.isEmpty && index>0){
+      _focusNodes[index-1].requestFocus();
+    }
+  }
+  void handlePaste(){
+
+  }
+
+  Future<String?> getCode() async {
+    final code = await secureStorage.read(key: "code:${InAppStorage.userId}");
+    await secureStorage.delete(key: "code:${InAppStorage.userId}");
+    return code;
+  }
+
+  void _updateInput() {
+    String input = controllers.map((controller) => controller.text).join();
+    setState(() {
+      inputText = input;
+    });
+  }
 
   void _tokenGenerator() {
     setState(() {
@@ -42,7 +91,7 @@ class _VerificationPageState extends State<VerificationPage> {
     return otp;
   }
 
-  Container roundedRectangle() {
+  Container roundedRectangle(int index) {
     return Container(
       width: 50,
       height: 100,
@@ -54,14 +103,16 @@ class _VerificationPageState extends State<VerificationPage> {
         child: SizedBox(
           height: 80,
           child: TextField(
+            controller: controllers[index],
+            focusNode: _focusNodes[index],
+
             style: const TextStyle(fontSize: 30),
             textAlign: TextAlign.center,
             maxLength: 1,
-            onChanged: (value) {
-              setState(() {
-                inputText = value;
-              });
-            },
+
+            onChanged: (value)  => _onDigitEntered(value,index),
+            onSubmitted: (value) => _onDigitEntered(value,index),
+
             decoration: InputDecoration(
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(50.0)),
@@ -85,11 +136,12 @@ class _VerificationPageState extends State<VerificationPage> {
           children: <Widget>[
             const Text("Please enter the 4-Digit Fridge Code:"),
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-              for (int i = 0; i < 4; i++) roundedRectangle(),
+              for (int i = 0; i < 4; i++) roundedRectangle(i),
             ]),
             ElevatedButton(
               onPressed: () {
-                Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
+                if (inputText == getCode()) (Navigator.of(context).pushNamed(Routes.fridgeItemsPage));
+                else(InAppNotification.showMessage(context, msg: "Invalid Code\nPlease try again", color: Colors.red));
               },
               child: const Text("Open Fridge"),
             ),

@@ -1,8 +1,10 @@
 import "dart:convert";
+import "dart:math";
 
 import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart" show Clipboard, ClipboardData;
+import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge.dart";
@@ -14,6 +16,7 @@ import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
 import "package:smart_fridge/theme.dart";
 
+
 class DriverDashboard extends StatefulWidget {
   const DriverDashboard({super.key});
 
@@ -22,6 +25,7 @@ class DriverDashboard extends StatefulWidget {
 }
 
 class _DriverDashboardState extends State<DriverDashboard> {
+  final secureStorage = FlutterSecureStorage();
   List<Order> freeOrders = [];
   List<Order> acceptedOrders = [];
   Map<int, String> fridgeAddresses = {};
@@ -31,6 +35,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
   void initState() {
     super.initState();
     _loadOrders();
+  }
+
+  Future<void> save(Order o ) async {
+    final code = _jwtCreator("${o.id}", DateTime.now().add(const Duration(minutes: 10)));
+    final DateTime expDate = DateTime.now().add(const Duration(minutes: 10));
+    await secureStorage.write(key: "code:${InAppStorage.userId}" , value: "code: $code, expDate: $expDate" );
   }
 
   void _acceptOrder(Order order) {
@@ -128,6 +138,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           InAppNotification.showMessage(context,
                               msg: "Code is now active for 10 minutes",
                               color: Colors.lightBlueAccent);
+                          InAppStorage.fridgeId = order.fridgeId;
+
                           Navigator.of(context).pushNamed(Routes.verification);
                           copyToClipboard(_token);
                         },
@@ -189,6 +201,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     });
   }
 
+
   String _jwtCreator(final String userId, final DateTime expiryDate) {
     final jwt = {
       "userId": userId,
@@ -198,10 +211,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
     final jwtJson = jsonEncode(jwt);
     final jwtBytes = utf8.encode(jwtJson);
     final hash = sha256.convert(jwtBytes).toString();
-    // Generate a random OTP (6-digit)
-    //final chunk = Random.secure().nextInt(hash.length);
-    final otp = hash.substring(hash.length - 4, hash.length);
-    _token = otp;
+    // Generate a random OTP (4-digit)
+    final int a = Random.secure().nextInt(hash.length);
+    final String otp;
+    if (a >= hash.length-4)
+    {otp = hash.substring (a-4, a);}
+    else{ otp = hash.substring(a, a + 4);}
 
     return otp;
   }
