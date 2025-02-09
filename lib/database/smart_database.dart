@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:mysql_client/mysql_client.dart";
 import "package:smart_fridge/database/db_configs.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
@@ -91,6 +93,12 @@ abstract class SmartDatabase {
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id)
           ); 
         """);
+    }on SocketException catch(e){
+      print(e);
+      return false;
+    }catch(e){
+      print(e);
+      return false;
     } finally {
       await pool.close();
     }
@@ -110,9 +118,13 @@ abstract class SmartDatabase {
       final keys = data.keys.map((k) => ":$k").join(",");
 
       final results =
-          await pool.execute("INSERT INTO $table VALUES ($keys)", data);
+      await pool.execute("INSERT INTO $table VALUES ($keys)", data);
 
       isSuccess = results.affectedRows > BigInt.from(0);
+    } catch(e){
+      print(e);
+      isSuccess = false;
+      return isSuccess;
     } finally {
       await pool.close();
     }
@@ -150,13 +162,15 @@ abstract class SmartDatabase {
 
       // Ignore condition for the first `where stmt`
       final firstWhereStmtStr =
-          "${firstWhereStmt.key} ${firstWhereStmt.value.action.getAction()} :${firstWhereStmt.key}";
+          "${firstWhereStmt.key} ${firstWhereStmt.value.action
+          .getAction()} :${firstWhereStmt.key}";
 
       // Map remaining statements including their conditions
       final restWhereStmts = where.entries
           .skip(1)
           .map((e) =>
-              "${e.value.condition.getCondition()} ${e.key} ${e.value.action.getAction()} :${e.key}")
+      "${e.value.condition.getCondition()} ${e.key} ${e.value.action
+          .getAction()} :${e.key}")
           .join(" ");
 
       // Complete where part of SQL query
@@ -167,6 +181,10 @@ abstract class SmartDatabase {
       final results = await pool.execute(request, data);
 
       items.addAll(results.rows.map((r) => _get<T>(r)));
+
+    }catch(e){
+      print(e);
+      return items;
     } finally {
       await pool.close();
     }
@@ -185,6 +203,10 @@ abstract class SmartDatabase {
       final results = await pool.execute("DELETE FROM $table");
 
       isSuccess = results.affectedRows > BigInt.from(0);
+    } catch(e) {
+      print(e);
+      isSuccess = false;
+      return isSuccess;
     } finally {
       await pool.close();
     }
@@ -210,6 +232,10 @@ abstract class SmartDatabase {
           "UPDATE $table SET $updateSets WHERE Id = :Id", data);
 
       isSuccess = results.affectedRows > BigInt.from(0);
+    } catch(e) {
+      print(e);
+      isSuccess = false;
+      return isSuccess;
     } finally {
       await pool.close();
     }
@@ -231,6 +257,10 @@ abstract class SmartDatabase {
           "UPDATE $table SET $attr = :$attr WHERE Id = $id", data);
 
       isSuccess = results.affectedRows > BigInt.from(0);
+    } catch(e) {
+      print(e);
+      isSuccess = false;
+      return isSuccess;
     } finally {
       await pool.close();
     }
