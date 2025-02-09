@@ -1,7 +1,7 @@
 import "package:mysql_client/mysql_client.dart";
 
 import "package:smart_fridge/database/db_convert.dart";
-import "package:smart_fridge/models/base_db.dart";
+import "package:smart_fridge/models/base_db_model.dart";
 
 // Fridge is like different for each different `smart` fridge
 class Fridge extends BaseDbModel {

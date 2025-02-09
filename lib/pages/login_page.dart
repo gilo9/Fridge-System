@@ -20,8 +20,8 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController emailController = TextEditingController(text: "headchef@gmail.com");
+  final TextEditingController passwordController = TextEditingController(text: "123456");
 
   Future<void> login(BuildContext context) async {
     if (formKey.currentState!.validate()) {
@@ -63,10 +63,17 @@ class _LoginPageState extends State<LoginPage> {
         );
 
         if (success) {
+          // Clear email & password after successfull login
+          emailController.clear();
+          passwordController.clear();
+
+          // Head Chef goes to `Head Chef Home Page`
+          // Chef goes to `Fridge Items Page`
+          // Driver goes to `Driver Dashboard Page`
           if (user.role == UserRole.headChef) {
-            Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
+            Navigator.of(context).pushNamed(Routes.headChefHome);
           } else if (user.role == UserRole.chef) {
-            Navigator.of(context).pushNamed(Routes.fridgeItemsPage);
+            Navigator.of(context).pushNamed(Routes.fridgeItems);
           } else if (user.role == UserRole.driver) {
             Navigator.of(context).pushNamed(Routes.driverDashboard);
           }
@@ -85,7 +92,7 @@ class _LoginPageState extends State<LoginPage> {
           child: Center(
             child: Column(
               children: [
-                Image.asset("assets/logo.png", height: 128, width: 128),
+                Image.asset("assets/logo.jpg", height: 128, width: 128),
                 const SizedBox(height: 30),
                 Form(
                   key: formKey,

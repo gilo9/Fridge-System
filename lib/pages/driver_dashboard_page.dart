@@ -16,7 +16,6 @@ import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
 import "package:smart_fridge/theme.dart";
 
-
 class DriverDashboard extends StatefulWidget {
   const DriverDashboard({super.key});
 
@@ -37,10 +36,13 @@ class _DriverDashboardState extends State<DriverDashboard> {
     _loadOrders();
   }
 
-  Future<void> save(Order o ) async {
-    final code = _jwtCreator("${o.id}", DateTime.now().add(const Duration(minutes: 10)));
+  Future<void> save(Order o) async {
+    final code =
+        _jwtCreator("${o.id}", DateTime.now().add(const Duration(minutes: 10)));
     final DateTime expDate = DateTime.now().add(const Duration(minutes: 10));
-    await secureStorage.write(key: "code:${InAppStorage.userId}" , value: "code: $code, expDate: $expDate" );
+    await secureStorage.write(
+        key: "code:${InAppStorage.userId}",
+        value: "code: $code, expDate: $expDate");
   }
 
   void _acceptOrder(Order order) {
@@ -119,7 +121,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
       barrierColor: Colors.black.withAlpha(64),
       builder: (BuildContext context) {
         return AlertDialog(
-          backgroundColor: Colors.white,
           title: Text("Order: ${order.id}"),
           content: Text("Items: ${order.itemList}"),
           actions: [
@@ -140,8 +141,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
                               color: Colors.lightBlueAccent);
                           InAppStorage.fridgeId = order.fridgeId;
 
-                          Navigator.of(context).pushNamed(Routes.verification);
+                          _tokenGenerator(order);
                           copyToClipboard(_token);
+                          Navigator.of(context).pushNamed(Routes.verification);
                         },
                         child: Text("Copy Code &\nAccess Fridge"),
                       )
@@ -195,12 +197,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   void _tokenGenerator(Order o) {
-    setState(() {
-      _token = _jwtCreator(
-          "${o.id}", DateTime.now().add(const Duration(minutes: 10)));
-    });
+    _token =
+        _jwtCreator("${o.id}", DateTime.now().add(const Duration(minutes: 10)));
   }
-
 
   String _jwtCreator(final String userId, final DateTime expiryDate) {
     final jwt = {
@@ -214,9 +213,11 @@ class _DriverDashboardState extends State<DriverDashboard> {
     // Generate a random OTP (4-digit)
     final int a = Random.secure().nextInt(hash.length);
     final String otp;
-    if (a >= hash.length-4)
-    {otp = hash.substring (a-4, a);}
-    else{ otp = hash.substring(a, a + 4);}
+    if (a >= hash.length - 4) {
+      otp = hash.substring(a - 4, a);
+    } else {
+      otp = hash.substring(a, a + 4);
+    }
 
     return otp;
   }
@@ -224,17 +225,19 @@ class _DriverDashboardState extends State<DriverDashboard> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text("Orders"),
+          actions: [ElevatedButton(onPressed: () {}, child: Text("Refresh"))],
           bottom: TabBar(
             // TODO: if TabBar is used in more places, move the styles to theme (`AppTheme.theme -> tabBarTheme`)
             labelColor: Colors.green.shade700,
             indicatorColor: Colors.green.shade700,
             tabs: [
               const Tab(icon: Icon(Icons.local_offer), text: "Offers"),
-              const Tab(icon: Icon(Icons.check_circle), text: "Accepted")
+              const Tab(icon: Icon(Icons.check_circle), text: "Accepted"),
+              const Tab(icon: Icon(Icons.done), text: "Delivered"),
             ],
           ),
         ),
@@ -248,6 +251,14 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           _getOrderCard(order, false),
                       ],
                     )
+                  : Text("There are no Orders"),
+            ),
+            Center(
+              child: acceptedOrders.isNotEmpty
+                  ? Column(children: [
+                      for (final order in acceptedOrders)
+                        _getOrderCard(order, true),
+                    ])
                   : Text("There are no Orders"),
             ),
             Center(

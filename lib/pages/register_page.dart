@@ -108,7 +108,7 @@ class _RegisterPageState extends State<RegisterPage> {
       InAppNotification.showSuccessOrFailure(
         context,
         isSuccess: success,
-        successMsg: "Registration successful",
+        successMsg: "Registration successfull",
         failureMsg: "Unexpected Error occured during registration",
         duration: Duration(seconds: 2),
       );

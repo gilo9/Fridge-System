@@ -10,14 +10,14 @@ import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/current_order.dart";
 import "package:smart_fridge/theme.dart";
 
-class ItemsorderPage extends StatefulWidget {
-  const ItemsorderPage({super.key});
+class OrderItemsPage extends StatefulWidget {
+  const OrderItemsPage({super.key});
 
   @override
-  State<ItemsorderPage> createState() => _ItemsOrderPageState();
+  State<OrderItemsPage> createState() => _OrderItemsPageState();
 }
 
-class _ItemsOrderPageState extends State<ItemsorderPage> {
+class _OrderItemsPageState extends State<OrderItemsPage> {
   List<FridgeItem> orderableItems = [];
   List<CurrentOrder> addedItems = [];
   bool isLoading = false;

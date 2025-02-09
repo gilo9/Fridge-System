@@ -2,7 +2,7 @@ import "package:intl/intl.dart";
 import "package:mysql_client/mysql_client.dart";
 
 import "package:smart_fridge/database/db_convert.dart";
-import "package:smart_fridge/models/base_db.dart";
+import "package:smart_fridge/models/base_db_model.dart";
 
 class Order extends BaseDbModel {
   const Order({

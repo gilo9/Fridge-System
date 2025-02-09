@@ -54,7 +54,11 @@ abstract class InAppNotification {
                   padding: const EdgeInsets.all(10),
                   child: InAppNotificationWidget(
                     fullDuration: duration,
-                    child: Text(msg, style: textStyle),
+                    child: Text(
+                      msg,
+                      style: textStyle,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),

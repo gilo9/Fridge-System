@@ -3,7 +3,9 @@ import "package:flutter/material.dart";
 abstract class AppTheme {
   static final theme = ThemeData(
     useMaterial3: true,
+    // Default background color - White
     scaffoldBackgroundColor: Colors.white,
+    // Style the appbar to follow the provided designs
     appBarTheme: AppBarTheme(
       shadowColor: Colors.white,
       backgroundColor: Colors.white,
@@ -15,7 +17,7 @@ abstract class AppTheme {
         fontSize: 24,
       ),
     ),
-    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonStyle["primary"]),
+    // Update TextFields to follow the provided designs
     inputDecorationTheme: InputDecorationTheme(
       enabledBorder: OutlineInputBorder(
         borderSide: BorderSide(color: Colors.green),
@@ -35,13 +37,21 @@ abstract class AppTheme {
       ),
       labelStyle: TextStyle(color: Colors.black),
     ),
+    // Improve default `selection` colour to follow overall style
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: Colors.green.shade200,
       selectionColor: Colors.green.shade100,
       selectionHandleColor: Colors.green.shade900,
     ),
+    // Use `primary` elevated button style by default
+    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonStyle["primary"]),
+    // Use White color as default background
+    dialogTheme: DialogTheme(backgroundColor: Colors.white),
   );
 
+  // Button style options
+  // `primary` - greene button with white text
+  // `secondary` - white button with green text (and green border)
   static final buttonStyle = {
     "primary": ElevatedButton.styleFrom(
       backgroundColor: Colors.green,
@@ -54,7 +64,9 @@ abstract class AppTheme {
     ),
   };
 
-  // Widgets //
+  // Default Widgets //
+
+  // Default loader
   static const progressCircle = CircularProgressIndicator(
     strokeWidth: 10,
     // Colors.blueGrey.shade300
@@ -62,6 +74,7 @@ abstract class AppTheme {
     strokeCap: StrokeCap.round,
   );
 
+  // Get gradient-coloured icon
   static ShaderMask getGradientIcon(
     IconData icon, {
     double size = 128,

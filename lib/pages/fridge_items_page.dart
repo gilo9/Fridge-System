@@ -418,7 +418,6 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Colors.white,
       title: Text(
         widget.title,
         textAlign: TextAlign.center,
