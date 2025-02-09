@@ -9,14 +9,23 @@ abstract class InAppNotification {
     String failureMsg = "Failure",
     Color successColor = Colors.greenAccent,
     Color failureColor = Colors.redAccent,
-    // If required, Duration & TextStyle may be added
+    Duration duration = const Duration(seconds: 1),
+    // If required, TextStyle may be added
   }) {
     if (isSuccess) {
-      InAppNotification.showMessage(context,
-          msg: successMsg, color: successColor);
+      InAppNotification.showMessage(
+        context,
+        msg: successMsg,
+        color: successColor,
+        duration: duration,
+      );
     } else {
-      InAppNotification.showMessage(context,
-          msg: failureMsg, color: failureColor, duration: Duration(seconds: 2));
+      InAppNotification.showMessage(
+        context,
+        msg: failureMsg,
+        color: failureColor,
+        duration: duration,
+      );
     }
   }
 
@@ -45,7 +54,11 @@ abstract class InAppNotification {
                   padding: const EdgeInsets.all(10),
                   child: InAppNotificationWidget(
                     fullDuration: duration,
-                    child: Text(msg, style: textStyle),
+                    child: Text(
+                      msg,
+                      style: textStyle,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),

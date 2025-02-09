@@ -1,9 +1,10 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart" show SystemNavigator;
 
-import "package:smart_fridge/application.dart";
 import "package:smart_fridge/database/db_configs.dart";
 import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/theme.dart";
 
 void main() {
   // For how to provide database ip and other useful data check `README.md`
@@ -27,4 +28,17 @@ void main() {
 
   // All good - run application
   return runApp(Application());
+}
+
+class Application extends StatelessWidget {
+  const Application({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      initialRoute: Routes.login,
+      routes: Routes.appRoutes,
+      theme: AppTheme.theme,
+    );
+  }
 }

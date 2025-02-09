@@ -1,22 +1,23 @@
 import "dart:io";
 
 import "package:flutter/material.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/models/current_order.dart";
-import "package:smart_fridge/models/fridge_item.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/models/fridge_item.dart";
+import "package:smart_fridge/models/current_order.dart";
+import "package:smart_fridge/theme.dart";
 
-class ItemsorderPage extends StatefulWidget {
-  const ItemsorderPage({super.key});
+class OrderItemsPage extends StatefulWidget {
+  const OrderItemsPage({super.key});
 
   @override
-  State<ItemsorderPage> createState() => _ItemsOrderPageState();
+  State<OrderItemsPage> createState() => _OrderItemsPageState();
 }
 
-class _ItemsOrderPageState extends State<ItemsorderPage> {
+class _OrderItemsPageState extends State<OrderItemsPage> {
   List<FridgeItem> orderableItems = [];
   List<CurrentOrder> addedItems = [];
   bool isLoading = false;
@@ -55,9 +56,10 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
       if (loadcheck == true) {
         setState(() => isLoading = true);
       }
+      // ... I think it is a bad idea to save it into a file (a: Mikhail)
       final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
       List<String> fileLines = [];
-      if (file.exists() == false) {
+      if (!await file.exists()) {
         fileLines = [];
       } else {
         fileLines = await file.readAsLines();
@@ -68,7 +70,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
         List<String> itemName = lineSplit[1].split(",");
         CurrentOrder orderSave = CurrentOrder(
           id: 0,
-          fridgeId: InAppStorage.fridgeId,
+          fridgeId: InAppStorage.fridgeId!,
           item: itemName[0].replaceAll(" ", ""),
           amount: int.parse(lineSplit[2]),
         );
@@ -116,7 +118,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
     if (found == false) {
       final newOrderItem = CurrentOrder(
         id: 0,
-        fridgeId: InAppStorage.fridgeId,
+        fridgeId: InAppStorage.fridgeId!,
         item: itema,
         amount: amount,
       );
@@ -196,15 +198,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   }
 
   Widget _getBody() {
-    if (isLoading) {
-      return Center(
-        child: const CircularProgressIndicator(
-          strokeWidth: 10,
-          color: Colors.blueGrey,
-          strokeCap: StrokeCap.round,
-        ),
-      );
-    }
+    if (isLoading) return Center(child: AppTheme.progressCircle);
 
     return SingleChildScrollView(
       child: Center(
@@ -237,11 +231,7 @@ class _ItemsOrderPageState extends State<ItemsorderPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.cyan,
-        title: Text("Fridge Items"),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text("Order Items")),
       body: _getBody(),
     );
   }

@@ -1,15 +1,16 @@
 import "dart:io";
 
-import "package:intl/intl.dart";
 import "package:flutter/material.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
 
-import "package:smart_fridge/notifications/in_app_notification.dart";
-import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/models/current_order.dart";
-import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/helpers/datetime_helper.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/models/order.dart";
+import "package:smart_fridge/models/current_order.dart";
+import "package:smart_fridge/theme.dart";
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -26,7 +27,8 @@ class _OrdersPageState extends State<OrdersPage> {
   @override
   void initState() {
     super.initState();
-    _getOrders().then((_) => _getCurrentOrder());
+    _getOrders();
+    // .then((_) => _getCurrentOrder());
   }
 
   Future<void> _getOrders() async {
@@ -52,29 +54,29 @@ class _OrdersPageState extends State<OrdersPage> {
     }
   }
 
-  Future<void> _getCurrentOrder() async {
-    List<CurrentOrder> items = [];
-    final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
-    currentOrder = [];
+  // Future<void> _getCurrentOrder() async {
+  //   List<CurrentOrder> items = [];
+  //   final File file = File("/storage/emulated/0/Documents/CurrentOrder.txt");
+  //   currentOrder = [];
 
-    if (await file.exists()) {
-      List<String> fileLines = await file.readAsLines();
-      for (int i = 0; i < fileLines.length; i++) {
-        List<String> lineSplit = fileLines[i].split(":");
-        List<String> itemName = lineSplit[1].split(",");
-        CurrentOrder orderSave = CurrentOrder(
-          id: 0,
-          fridgeId: InAppStorage.fridgeId,
-          item: itemName[0].replaceAll(" ", ""),
-          amount: int.parse(lineSplit[2]),
-        );
-        items.add(orderSave);
-      }
-    }
+  //   if (await file.exists()) {
+  //     List<String> fileLines = await file.readAsLines();
+  //     for (int i = 0; i < fileLines.length; i++) {
+  //       List<String> lineSplit = fileLines[i].split(":");
+  //       List<String> itemName = lineSplit[1].split(",");
+  //       CurrentOrder orderSave = CurrentOrder(
+  //         id: 0,
+  //         fridgeId: InAppStorage.fridgeId!,
+  //         item: itemName[0].replaceAll(" ", ""),
+  //         amount: int.parse(lineSplit[2]),
+  //       );
+  //       items.add(orderSave);
+  //     }
+  //   }
 
-    setState(() => currentOrder = items);
-    print("here $orders");
-  }
+  //   setState(() => currentOrder = items);
+  //   print("here $orders");
+  // }
 
   List<String> _splitOrder(String items) {
     List<String> itemList = [];
@@ -93,65 +95,65 @@ class _OrdersPageState extends State<OrdersPage> {
       hold = stringOrder[i].split(".");
       CurrentOrder holdOrder = CurrentOrder(
         id: 0,
-        fridgeId: InAppStorage.fridgeId,
+        fridgeId: InAppStorage.fridgeId!,
         item: hold[0],
         amount: int.parse(hold[1]),
       );
       newOrder.add(holdOrder);
     }
-    _completeOrder(context, newOrder);
+    // _completeOrder(context, newOrder);
   }
 
-  void _completeOrder(BuildContext context, List<CurrentOrder> order) async {
-    if (order != []) {
-      final File file =
-          File("/storage/emulated/0/Documents/order${orders.length + 1}.txt");
-      print(file.path);
-      String orderList = "";
-      for (int i = 0; i < order.length; i++) {
-        await file.writeAsString(
-            "Item Name: ${order[i].item},   Amount: ${order[i].amount}\n",
-            mode: FileMode.append);
-        orderList += ("${order[i].item}.${order[i].amount},");
-      }
+  // void _completeOrder(BuildContext context, List<CurrentOrder> order) async {
+  //   if (order != []) {
+  //     final File file =
+  //         File("/storage/emulated/0/Documents/order${orders.length + 1}.txt");
+  //     print(file.path);
+  //     String orderList = "";
+  //     for (int i = 0; i < order.length; i++) {
+  //       await file.writeAsString(
+  //           "Item Name: ${order[i].item},   Amount: ${order[i].amount}\n",
+  //           mode: FileMode.append);
+  //       orderList += ("${order[i].item}.${order[i].amount},");
+  //     }
 
-      if (order == currentOrder) {
-        final now = DateTime.now();
-        orderList = orderList.substring(0, orderList.length - 1);
-        final newOrder = Order(
-          id: 0,
-          fridgeId: InAppStorage.fridgeId,
-          itemList: orderList,
-          orderDate: now,
-        );
+  //     if (order == currentOrder) {
+  //       final now = DateTime.now();
+  //       orderList = orderList.substring(0, orderList.length - 1);
+  //       final newOrder = Order(
+  //         id: 0,
+  //         fridgeId: InAppStorage.fridgeId!,
+  //         itemList: orderList,
+  //         orderDate: now,
+  //         driverId: null,
+  //         status: OrderStatus.created,
+  //       );
 
-        await SmartDatabase.insertData(newOrder);
+  //       await SmartDatabase.insertData(newOrder);
 
-        final File file =
-            File("/storage/emulated/0/Documents/CurrentOrder.txt");
-        file.writeAsStringSync("");
+  //       // final File file =
+  //       //     File("/storage/emulated/0/Documents/CurrentOrder.txt");
+  //       // file.writeAsStringSync("");
 
-        _getCurrentOrder();
-        _getOrders();
+  //       // _getCurrentOrder();
+  //       _getOrders();
 
-        if (context.mounted) {
-          InAppNotification.showMessage(
-            context,
-            msg: "Success: order${orders.length + 1}.txt added to Documents",
-            color: Colors.lightBlueAccent,
-          );
-        }
-      }
-    } else {
-      InAppNotification.showMessage(
-        context,
-        msg: "Order is empty",
-        color: Colors.lightBlueAccent,
-      );
-    }
-  }
-
-  String _formatDate(DateTime date) => DateFormat("dd/MM/yyyy").format(date);
+  //       if (context.mounted) {
+  //         InAppNotification.showMessage(
+  //           context,
+  //           msg: "Success: order${orders.length + 1}.txt added to Documents",
+  //           color: Colors.lightBlueAccent,
+  //         );
+  //       }
+  //     }
+  //   } else {
+  //     InAppNotification.showMessage(
+  //       context,
+  //       msg: "Order is empty",
+  //       color: Colors.lightBlueAccent,
+  //     );
+  //   }
+  // }
 
   Widget _getItemCard(Order order) {
     return Card(
@@ -172,7 +174,7 @@ class _OrdersPageState extends State<OrdersPage> {
                     ),
                   ),
                   subtitle: Text(
-                    _formatDate(order.orderDate),
+                    DatetimeHelper.dateToStr(order.orderDate),
                     textAlign: TextAlign.left,
                     style: TextStyle(
                       fontSize: 15.0,
@@ -221,15 +223,8 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   Widget _getBody() {
-    if (isLoading) {
-      return Center(
-        child: const CircularProgressIndicator(
-          strokeWidth: 10,
-          color: Colors.blueGrey,
-          strokeCap: StrokeCap.round,
-        ),
-      );
-    }
+    if (isLoading) return Center(child: AppTheme.progressCircle);
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
@@ -263,23 +258,24 @@ class _OrdersPageState extends State<OrdersPage> {
                                 ),
                               ),
                               trailing: Row(
+                                // Prevent full width
                                 mainAxisSize:
-                                    MainAxisSize.min, // Prevent full width
+                                    MainAxisSize.min, 
                                 children: [
                                   IconButton(
-                                    onPressed: () =>
-                                        _completeOrder(context, currentOrder),
+                                    onPressed: () {},
+                                    // _completeOrder(context, currentOrder),
                                     icon: Icon(Icons.playlist_add_check_circle,
                                         color: Colors.cyan.shade800, size: 32),
                                   ),
                                   IconButton(
                                     onPressed: () async {
                                       await Navigator.of(context)
-                                          .pushNamed(Routes.itemsorder);
+                                          .pushNamed(Routes.orderItems);
 
                                       // Get items from DB
                                       await _getOrders();
-                                      await _getCurrentOrder();
+                                      // await _getCurrentOrder();
                                       // Page update
                                       setState(() {});
                                     },
@@ -338,11 +334,7 @@ class _OrdersPageState extends State<OrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.cyan,
-        title: Text("Orders and History"),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text("Orders and History")),
       body: _getBody(),
     );
   }
