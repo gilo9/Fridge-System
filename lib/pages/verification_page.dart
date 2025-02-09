@@ -3,6 +3,7 @@ import "dart:convert";
 
 import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
 import "package:smart_fridge/routes.dart";
@@ -22,8 +23,8 @@ class _VerificationPageState extends State<VerificationPage> {
       List.generate(4, (index) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(4, (index) => FocusNode());
   final secureStorage = FlutterSecureStorage();
-  String _token = "";
   String inputText = "";
+  late final String _token;
 
   @override
   void initState() {
@@ -50,12 +51,25 @@ class _VerificationPageState extends State<VerificationPage> {
     }
   }
 
-  void handlePaste() {}
+  Future<void> handlePaste() async {
 
-  Future<String?> getCode() async {
+    ClipboardData? code = await Clipboard.getData(Clipboard.kTextPlain);
+
+    if (code == null) {Exception("error getting paste data");}
+
+    else{for (int i=0;i<4;i++){controllers[i].text = code.text![i];}}
+
+    }
+
+
+
+  Future<String?> getCode(BuildContext context) async {
     final code = await secureStorage.read(key: "code:${InAppStorage.userId}");
-    await secureStorage.delete(key: "code:${InAppStorage.userId}");
-    return code;
+    _token = code!;
+    if (context.mounted) {
+      Exception("Error loading code");
+    }
+    return code.split(",")[0].split(":")[1].trim();
   }
 
   void _updateInput() {
@@ -63,30 +77,6 @@ class _VerificationPageState extends State<VerificationPage> {
     setState(() {
       inputText = input;
     });
-  }
-
-  void _tokenGenerator() {
-    setState(() {
-      _token = _jwtCreator(
-          inputText, DateTime.now().add(const Duration(minutes: 10)));
-    });
-  }
-
-  String _jwtCreator(final String userId, final DateTime expiryDate) {
-    final jwt = {
-      "userId": userId,
-      "expiresAt": expiryDate.toIso8601String(),
-    };
-
-    final jwtJson = jsonEncode(jwt);
-    final jwtBytes = utf8.encode(jwtJson);
-    final hash = sha256.convert(jwtBytes).toString();
-    final fridgeId = InAppStorage.fridgeId;
-    // Generate a random OTP (6-digit)
-    final chunk = Random.secure().nextInt(hash.length);
-    final otp = hash.substring(chunk - 4, chunk);
-
-    return otp;
   }
 
   Container roundedRectangle(int index) {
@@ -133,9 +123,16 @@ class _VerificationPageState extends State<VerificationPage> {
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (int i = 0; i < 4; i++) roundedRectangle(i),
             ]),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+            ElevatedButton(
+              onPressed: ()async{await handlePaste();},
+              child: const Text("Paste Code"),
+            ),
             ElevatedButton(
               onPressed: () async {
-                final success = inputText == await getCode();
+                final success = inputText == await getCode(context);
                 if (!context.mounted) return;
 
                 if (success) {
@@ -150,7 +147,7 @@ class _VerificationPageState extends State<VerificationPage> {
                 }
               },
               child: const Text("Open Fridge"),
-            ),
+            ),]),
           ],
         ),
       ),

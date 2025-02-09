@@ -37,18 +37,25 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   Future<void> save(Order o) async {
-    final code =
-        _jwtCreator("${o.id}", DateTime.now().add(const Duration(minutes: 10)));
     final DateTime expDate = DateTime.now().add(const Duration(minutes: 10));
     await secureStorage.write(
         key: "code:${InAppStorage.userId}",
-        value: "code: $code, expDate: $expDate");
+        value: "code: $_token, expDate: $expDate");
+    if (context.mounted){
+      Exception("Error Saving Code");
+    }
   }
 
-  void _acceptOrder(Order order) {
-    setState(() {
-      // orders[order.id].isAccpeted = true;
-    });
+  void acceptOrder(BuildContext context, Order order) async {
+    if (InAppStorage.userId == null) {
+      throw Exception("User is not logged in?!?!");
+    }
+    await SmartDatabase.updateSingleAttr<Order>(order.id, OrderStatus.assigned, "Status");
+    await SmartDatabase.updateSingleAttr<Order>(order.id, InAppStorage.userId, "DriverId");
+    if (context.mounted){
+
+      return;
+    }
   }
 
   Future<void> _loadOrders() async {
@@ -114,7 +121,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
         msg: "Code copied to clipboard", color: Colors.greenAccent);
   }
 
-  _orderScreen(BuildContext context, Order order, bool isAccepted) {
+  _orderScreen(BuildContext context, Order order) {
     showDialog(
       context: context,
       // Make background just a little darker
@@ -124,6 +131,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
           title: Text("Order: ${order.id}"),
           content: Text("Items: ${order.itemList}"),
           actions: [
+            order.status != OrderStatus.delivered?
             Row(
               children: [
                 ElevatedButton(
@@ -132,15 +140,13 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   child: Text("Close"),
                 ),
                 SizedBox(width: 20),
-                isAccepted
+                order.status == OrderStatus.assigned
                     ? ElevatedButton(
                         onPressed: () {
-                          _jwtCreator("${order.id}", DateTime.now());
                           InAppNotification.showMessage(context,
                               msg: "Code is now active for 10 minutes",
                               color: Colors.lightBlueAccent);
                           InAppStorage.fridgeId = order.fridgeId;
-
                           _tokenGenerator(order);
                           copyToClipboard(_token);
                           Navigator.of(context).pushNamed(Routes.verification);
@@ -149,6 +155,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       )
                     : ElevatedButton(
                         onPressed: () {
+                          acceptOrder(context, order);
                           InAppNotification.showMessage(context,
                               msg: "Order is not in Accepted Tab",
                               color: Colors.lightBlueAccent);
@@ -156,6 +163,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         child: Text("Accept Order"),
                       ),
               ],
+            ):ElevatedButton(
+              onPressed: Navigator.of(context).pop,
+              style: AppTheme.buttonStyle["secondary"],
+              child: Text("Close"),
             ),
           ],
         );
@@ -163,7 +174,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     );
   }
 
-  _getOrderCard(Order order, bool isAccepted) {
+  _getOrderCard(Order order) {
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: Row(
@@ -172,7 +183,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
           Text("Order #${order.id}"),
           ElevatedButton(
             onPressed: () {
-              _orderScreen(context, order, isAccepted);
+              _orderScreen(context, order);
             },
             child: Text("View", textAlign: TextAlign.center),
           ),
@@ -199,6 +210,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
   void _tokenGenerator(Order o) {
     _token =
         _jwtCreator("${o.id}", DateTime.now().add(const Duration(minutes: 10)));
+    save(o);
   }
 
   String _jwtCreator(final String userId, final DateTime expiryDate) {
@@ -229,7 +241,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text("Orders"),
-          actions: [ElevatedButton(onPressed: () {}, child: Text("Refresh"))],
+          actions: [ElevatedButton(onPressed: () {Navigator.of(context).pushNamed(Routes.driverDashboard);}, child: Text("Refresh"))],
           bottom: TabBar(
             // TODO: if TabBar is used in more places, move the styles to theme (`AppTheme.theme -> tabBarTheme`)
             labelColor: Colors.green.shade700,
@@ -248,7 +260,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   ? Column(
                       children: [
                         for (final order in freeOrders)
-                          _getOrderCard(order, false),
+                          _getOrderCard(order),
                       ],
                     )
                   : Text("There are no Orders"),
@@ -257,7 +269,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               child: acceptedOrders.isNotEmpty
                   ? Column(children: [
                       for (final order in acceptedOrders)
-                        _getOrderCard(order, true),
+                        _getOrderCard(order),
                     ])
                   : Text("There are no Orders"),
             ),
@@ -265,7 +277,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               child: acceptedOrders.isNotEmpty
                   ? Column(children: [
                       for (final order in acceptedOrders)
-                        _getOrderCard(order, true),
+                        _getOrderCard(order),
                     ])
                   : Text("There are no Orders"),
             ),
