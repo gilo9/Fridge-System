@@ -8,7 +8,6 @@ import "package:smart_fridge/models/user.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/models/order.dart";
-import "package:smart_fridge/models/current_order.dart";
 
 // Smart database class
 // * If used properly, it has build-in SQL Injection Protection
@@ -21,7 +20,6 @@ abstract class SmartDatabase {
     FridgeItem: "FridgeItems",
     FridgeAlert: "FridgeAlerts",
     Order: "Orders",
-    CurrentOrder: "CurrentOrders"
   };
 
   // This is required because we cannot just do `T.fromDb(row)` :(
@@ -31,7 +29,6 @@ abstract class SmartDatabase {
     if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
     if (T == FridgeAlert) return FridgeAlert.fromDb(row) as T;
     if (T == Order) return Order.fromDb(row) as T;
-    if (T == CurrentOrder) return CurrentOrder.fromDb(row) as T;
 
     // Error case
     throw ArgumentError();
@@ -94,21 +91,14 @@ abstract class SmartDatabase {
           CREATE TABLE Orders (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
             FridgeId INT NOT NULL,
-            ItemList LONGTEXT NOT NULL,
+            ItemList TEXT NOT NULL,
             OrderDate DATE NOT NULL,
+            DeliveredDate DATE NULL,
             DriverId INT NULL,
             Status ENUM('Created', 'Assigned', 'Delivered') NOT NULL,
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE,
             FOREIGN KEY (DriverId) REFERENCES Users(Id) ON DELETE CASCADE
           );
-          
-          CREATE TABLE CurrentOrders (
-            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            FridgeId INT NOT NULL,
-            Item VARCHAR(225) NOT NULL,
-            Amount INT NOT NULL,
-            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE
-          ); 
         """);
     } finally {
       await pool.close();

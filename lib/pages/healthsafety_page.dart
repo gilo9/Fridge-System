@@ -1,10 +1,10 @@
-import "package:intl/intl.dart";
 import "package:flutter/material.dart";
+import "package:smart_fridge/database/db_convert.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
-import "package:smart_fridge/helpers/datetime_helper.dart";
+import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 
 class HealthSafetyPage extends StatefulWidget {
@@ -19,8 +19,7 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
   DateTime chosenDate = DateTime.now();
 
   void _reportGenerator(DateTime date) async {
-    final selectedDateStr = DateFormat("yyyy-MM-dd").format(date);
-
+    final selectedDateStr = DbConvert.getStrFromDate(date);
     final items = await SmartDatabase.getData<FridgeItem>({
       // FridgeItem.fridgeId
       "FridgeId": DbWhereStmt(
@@ -66,8 +65,8 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
           children: [
             SizedBox(height: 10),
             Text(item.name),
-            Text("Expiring on: ${DatetimeHelper.dateToStr(item.expiredOn)}"),
-            Text("Inserted on: ${DatetimeHelper.dateToStr(item.insertedOn)}"),
+            Text("Expiring on: ${DateHelper.dateToStr(item.expiredOn)}"),
+            Text("Inserted on: ${DateHelper.dateToStr(item.insertedOn)}"),
             Text("Amount : ${item.amount} ${item.amountType}"),
           ],
         ),

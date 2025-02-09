@@ -10,7 +10,7 @@ import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge.dart";
 
 import "package:smart_fridge/routes.dart";
-import "package:smart_fridge/helpers/datetime_helper.dart";
+import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
@@ -181,7 +181,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
             child: Column(
               children: [
                 Text(
-                  "Date: ${DatetimeHelper.dateToStr(order.orderDate)}",
+                  "Date: ${DateHelper.dateToStr(order.orderDate)}",
                   textAlign: TextAlign.center,
                 ),
                 Text(

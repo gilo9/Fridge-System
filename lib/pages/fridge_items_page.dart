@@ -1,16 +1,16 @@
 import "dart:async" show Timer;
 
-import "package:intl/intl.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
 import "package:smart_fridge/theme.dart";
+import "package:smart_fridge/database/db_convert.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
-import "package:smart_fridge/helpers/datetime_helper.dart";
 import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/fridge_alert.dart";
 
@@ -42,7 +42,7 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
     try {
       if (withLoading) setState(() => isLoading = true);
 
-      final todayDateStr = DateFormat("yyyy-MM-dd").format(DateTime.now());
+      final todayDateStr = DbConvert.getStrFromDate(DateTime.now());
 
       // Get items that are not yet expired only
       final items = await SmartDatabase.getData<FridgeItem>({
@@ -52,12 +52,12 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
           action: DatabaseWhereActionEnum.equals,
           target: InAppStorage.fridgeId,
         ),
-        // // FridgeItem.expiredOn
-        // "ExpiredOn": DbWhereStmt(
-        //   condition: DatabaseWhereConditionEnum.and,
-        //   action: DatabaseWhereActionEnum.moreOrEqual,
-        //   target: todayDateStr,
-        // ),
+        // FridgeItem.expiredOn
+        "ExpiredOn": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.moreOrEqual,
+          target: todayDateStr,
+        ),
       });
 
       // Get only active or in-progress alerts
@@ -114,7 +114,7 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
           if (fridgeItems.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 100),
-              child: Text("Fridge is empty :("),
+              child: Text("Fridge is empty"),
             )
           else
             for (final fridgeItem in fridgeItems)
@@ -289,8 +289,7 @@ class _FridgeItemWidgetState extends State<_FridgeItemWidget> {
             children: [
               Text("Amount: ${widget.item.amount} ${widget.item.amountType}",
                   style: TextStyle(fontSize: 12)),
-              Text(
-                  "Expires: ${DatetimeHelper.dateToStr(widget.item.expiredOn)}",
+              Text("Expires: ${DateHelper.dateToStr(widget.item.expiredOn)}",
                   style: TextStyle(fontSize: 12)),
             ],
           ),
@@ -344,7 +343,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
     if (widget.selectedItem != null) {
       nameController.text = widget.selectedItem!.name;
       expiresOnController.text =
-          DatetimeHelper.dateToStr(widget.selectedItem!.expiredOn);
+          DateHelper.dateToStr(widget.selectedItem!.expiredOn);
       amountController.text = widget.selectedItem!.amount.toString();
       alertAmountController.text = widget.selectedItem!.alertAmount.toString();
       amountType = widget.selectedItem!.amountType;
@@ -354,7 +353,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
   Future<void> _selectExpiresOn(BuildContext context) async {
     final now = DateTime.now();
     final prevDate = expiresOnController.text.isNotEmpty
-        ? DatetimeHelper.strToDate(expiresOnController.text)
+        ? DateHelper.strToDate(expiresOnController.text)
         : null;
 
     final DateTime? picked = await showDatePicker(
@@ -367,8 +366,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
     );
 
     if (picked != null) {
-      setState(
-          () => expiresOnController.text = DatetimeHelper.dateToStr(picked));
+      setState(() => expiresOnController.text = DateHelper.dateToStr(picked));
     }
   }
 
@@ -393,7 +391,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
       id: isUpdate ? widget.selectedItem!.id : 0,
       fridgeId: InAppStorage.fridgeId!,
       name: name,
-      expiredOn: DatetimeHelper.strToDate(expiresOn),
+      expiredOn: DateHelper.strToDate(expiresOn),
       insertedOn: isUpdate ? widget.selectedItem!.insertedOn : DateTime.now(),
       amount: int.parse(amount),
       alertAmount: int.parse(alertAmount),
@@ -444,7 +442,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
             child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                    "Inserted on ${DatetimeHelper.dateToStr(widget.selectedItem?.insertedOn ?? DateTime.now())}")),
+                    "Inserted on ${DateHelper.dateToStr(widget.selectedItem?.insertedOn ?? DateTime.now())}")),
           ),
           SizedBox(height: 20),
           Row(
@@ -453,8 +451,12 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
                 width: 100,
                 child: TextField(
                   controller: amountController,
-                  decoration: InputDecoration(labelText: "Amount"),
+                  decoration: InputDecoration(
+                    labelText: "Amount",
+                    counterText: "",
+                  ),
                   keyboardType: TextInputType.number,
+                  maxLength: 3,
                   inputFormatters: [
                     FilteringTextInputFormatter.digitsOnly,
                     NumberRangeFormatter(minValue: 0, maxValue: 999)
@@ -477,25 +479,27 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
                   });
                 },
                 dropdownMenuEntries: AmountType.values
-                    .map((option) => DropdownMenuEntry<AmountType>(
-                          value: option,
-                          label: option.toString(),
-                          style: ButtonStyle(
-                            shape: WidgetStateProperty.fromMap({
-                              WidgetState.any: RoundedRectangleBorder(
-                                side: BorderSide(
-                                    color: Colors.green.shade900, width: 0.5),
-                              ),
-                            }),
-                            backgroundColor: WidgetStateProperty.fromMap({
-                              WidgetState.focused: Colors.green.shade200,
-                              WidgetState.any: Colors.green.shade100,
-                            }),
-                            padding: WidgetStateProperty.fromMap(
-                                {WidgetState.any: EdgeInsets.only(left: 10)}),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ))
+                    .map(
+                      (option) => DropdownMenuEntry<AmountType>(
+                        value: option,
+                        label: option.toString(),
+                        style: ButtonStyle(
+                          shape: WidgetStateProperty.fromMap({
+                            WidgetState.any: RoundedRectangleBorder(
+                              side: BorderSide(
+                                  color: Colors.green.shade900, width: 0.5),
+                            ),
+                          }),
+                          backgroundColor: WidgetStateProperty.fromMap({
+                            WidgetState.focused: Colors.green.shade200,
+                            WidgetState.any: Colors.green.shade100,
+                          }),
+                          padding: WidgetStateProperty.fromMap(
+                              {WidgetState.any: EdgeInsets.only(left: 10)}),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    )
                     .toList(),
               ),
             ],
@@ -504,8 +508,12 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
           // TODO: Add hint for users to explain that alert will be send when amount reaches or becomes lower than `value`.
           TextField(
             controller: alertAmountController,
-            decoration: InputDecoration(labelText: "Reminder Amount"),
+            decoration: InputDecoration(
+              labelText: "Reminder Amount",
+              counterText: "",
+            ),
             keyboardType: TextInputType.number,
+            maxLength: 3,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
               NumberRangeFormatter(minValue: 0, maxValue: 999)
