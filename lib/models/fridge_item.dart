@@ -1,4 +1,3 @@
-import "package:intl/intl.dart";
 import "package:mysql_client/mysql_client.dart";
 
 import "package:smart_fridge/database/db_convert.dart";
@@ -46,8 +45,8 @@ class FridgeItem extends BaseDbModel {
         "Id": id,
         "FridgeId": fridgeId,
         "Name": name,
-        "ExpiredOn": DbConvert.getStrFromDate(expiredOn),
-        "InsertedOn": DbConvert.getStrFromDate(insertedOn),
+        "ExpiredOn": DbConvert.getStrDate(expiredOn),
+        "InsertedOn": DbConvert.getStrDate(insertedOn),
         "Amount": amount,
         "AlertAmount": alertAmount,
         "AmountType": amountType.toString(),

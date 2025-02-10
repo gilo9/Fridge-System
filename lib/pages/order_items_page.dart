@@ -143,7 +143,11 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
             left: 10,
             child: ElevatedButton(
                 onPressed: () async {
-                  final orderItemsList = orderItems.map((i) => i.item).toList();
+                  final orderItemsList = orderItems
+                      .map((i) => i.item) // No need `alerts` part here
+                      .where((i) => i.amount > 0) // Only take real items
+                      .toList();
+
                   final itemListStr = jsonEncode(orderItemsList);
 
                   final newOrder = Order(

@@ -42,7 +42,7 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
     try {
       if (withLoading) setState(() => isLoading = true);
 
-      final todayDateStr = DbConvert.getStrFromDate(DateTime.now());
+      final todayDateStr = DbConvert.getStrDate(DateTime.now());
 
       // Get items that are not yet expired only
       final items = await SmartDatabase.getData<FridgeItem>({

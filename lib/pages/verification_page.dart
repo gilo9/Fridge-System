@@ -19,12 +19,14 @@ class VerificationPage extends StatefulWidget {
 }
 
 class _VerificationPageState extends State<VerificationPage> {
+  late final fridgeId = ModalRoute.of(context)?.settings.arguments as int;
+
   final List<TextEditingController> controllers =
       List.generate(4, (index) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(4, (index) => FocusNode());
   final secureStorage = FlutterSecureStorage();
   String inputText = "";
-  late final String _token;
+  String? _token;
 
   @override
   void initState() {
@@ -52,16 +54,16 @@ class _VerificationPageState extends State<VerificationPage> {
   }
 
   Future<void> handlePaste() async {
-
     ClipboardData? code = await Clipboard.getData(Clipboard.kTextPlain);
 
-    if (code == null) {Exception("error getting paste data");}
-
-    else{for (int i=0;i<4;i++){controllers[i].text = code.text![i];}}
-
+    if (code == null) {
+      Exception("error getting paste data");
+    } else {
+      for (int i = 0; i < 4; i++) {
+        controllers[i].text = code.text![i];
+      }
     }
-
-
+  }
 
   Future<String?> getCode(BuildContext context) async {
     final code = await secureStorage.read(key: "code:${InAppStorage.userId}");
@@ -123,31 +125,32 @@ class _VerificationPageState extends State<VerificationPage> {
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (int i = 0; i < 4; i++) roundedRectangle(i),
             ]),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-            ElevatedButton(
-              onPressed: ()async{await handlePaste();},
-              child: const Text("Paste Code"),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final success = inputText == await getCode(context);
-                if (!context.mounted) return;
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              ElevatedButton(
+                onPressed: () async {
+                  await handlePaste();
+                },
+                child: const Text("Paste Code"),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final success = inputText == await getCode(context);
+                  if (!context.mounted) return;
 
-                if (success) {
-                  Navigator.of(context).pushNamed(Routes.fridgeItems);
-                } else {
-                  InAppNotification.showMessage(
-                    context,
-                    msg: "Invalid Code\nPlease try again",
-                    color: Colors.red,
-                    duration: Duration(seconds: 2),
-                  );
-                }
-              },
-              child: const Text("Open Fridge"),
-            ),]),
+                  if (success) {
+                    Navigator.of(context).pushNamed(Routes.orderItems);
+                  } else {
+                    InAppNotification.showMessage(
+                      context,
+                      msg: "Invalid Code\nPlease try again",
+                      color: Colors.red,
+                      duration: Duration(seconds: 2),
+                    );
+                  }
+                },
+                child: const Text("Open Fridge"),
+              ),
+            ]),
           ],
         ),
       ),

@@ -19,7 +19,7 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
   DateTime chosenDate = DateTime.now();
 
   void _reportGenerator(DateTime date) async {
-    final selectedDateStr = DbConvert.getStrFromDate(date);
+    final selectedDateStr = DbConvert.getStrDate(date);
     final items = await SmartDatabase.getData<FridgeItem>({
       // FridgeItem.fridgeId
       "FridgeId": DbWhereStmt(
