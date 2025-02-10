@@ -8,6 +8,7 @@ import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge.dart";
+import "package:smart_fridge/models/order_item.dart";
 
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/helpers/date_helper.dart";
@@ -27,6 +28,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
   final secureStorage = FlutterSecureStorage();
   List<Order> freeOrders = [];
   List<Order> acceptedOrders = [];
+  List<Order> deliveredOrders = [];
   Map<int, String> fridgeAddresses = {};
   String _token = "";
 
@@ -41,20 +43,38 @@ class _DriverDashboardState extends State<DriverDashboard> {
     await secureStorage.write(
         key: "code:${InAppStorage.userId}",
         value: "code: $_token, expDate: $expDate");
-    if (context.mounted){
+    if (context.mounted) {
       Exception("Error Saving Code");
     }
   }
 
-  void acceptOrder(BuildContext context, Order order) async {
+  Future<void> acceptOrder(BuildContext context, Order order) async {
     if (InAppStorage.userId == null) {
       throw Exception("User is not logged in?!?!");
     }
-    await SmartDatabase.updateSingleAttr<Order>(order.id, OrderStatus.assigned, "Status");
-    await SmartDatabase.updateSingleAttr<Order>(order.id, InAppStorage.userId, "DriverId");
-    if (context.mounted){
 
-      return;
+    final updatedOrder = Order(
+      id: order.id,
+      fridgeId: order.fridgeId,
+      itemList: order.itemList,
+      orderDate: order.orderDate,
+      deliveredDate: order.deliveredDate,
+      driverId: InAppStorage.userId!,
+      status: OrderStatus.assigned,
+    );
+
+    final success = await SmartDatabase.updateData(updatedOrder);
+    if (context.mounted) {
+      InAppNotification.showSuccessOrFailure(
+        context,
+        isSuccess: success,
+        failureMsg: "Unexpected error happened during order update",
+      );
+    }
+
+    if (success) {
+      if (context.mounted) Navigator.of(context).pop();
+      await _loadOrders();
     }
   }
 
@@ -89,9 +109,25 @@ class _DriverDashboardState extends State<DriverDashboard> {
       ),
     });
 
+    final dbDeliveredOrders = await SmartDatabase.getData<Order>({
+      // Order.status
+      "DriverId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: InAppStorage.userId,
+      ),
+      // Order.status
+      "Status": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: OrderStatus.delivered,
+      ),
+    });
+
     final fridgeIds = (<int>{
       ...dbFreeOrders.map((o) => o.fridgeId),
-      ...dbAcceptedOrders.map((o) => o.fridgeId)
+      ...dbAcceptedOrders.map((o) => o.fridgeId),
+      ...dbDeliveredOrders.map((o) => o.fridgeId)
     }).toList();
 
     final dbFridges = fridgeIds.isNotEmpty
@@ -111,6 +147,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     setState(() {
       freeOrders = dbFreeOrders;
       acceptedOrders = dbAcceptedOrders;
+      deliveredOrders = dbDeliveredOrders;
       fridgeAddresses = dbFridgeAddresses;
     });
   }
@@ -121,7 +158,11 @@ class _DriverDashboardState extends State<DriverDashboard> {
         msg: "Code copied to clipboard", color: Colors.greenAccent);
   }
 
-  _orderScreen(BuildContext context, Order order) {
+  void _orderScreen(BuildContext context, Order order) {
+    final List<OrderItem> orderItems = (jsonDecode(order.itemList) as List)
+        .map((e) => OrderItem.fromJson(e))
+        .toList();
+
     showDialog(
       context: context,
       // Make background just a little darker
@@ -129,52 +170,56 @@ class _DriverDashboardState extends State<DriverDashboard> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: Text("Order: ${order.id}"),
-          content: Text("Items: ${order.itemList}"),
+          content: SingleChildScrollView(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text("Items:"),
+                  for (final orderItem in orderItems)
+                    Text(
+                        "${orderItem.name} ${orderItem.amount} ${orderItem.amountType}"),
+                ]),
+          ),
           actions: [
-            order.status != OrderStatus.delivered?
-            Row(
-              children: [
-                ElevatedButton(
-                  onPressed: Navigator.of(context).pop,
-                  style: AppTheme.buttonStyle["secondary"],
-                  child: Text("Close"),
-                ),
-                SizedBox(width: 20),
-                order.status == OrderStatus.assigned
-                    ? ElevatedButton(
-                        onPressed: () {
-                          InAppNotification.showMessage(context,
-                              msg: "Code is now active for 10 minutes",
-                              color: Colors.lightBlueAccent);
-                          InAppStorage.fridgeId = order.fridgeId;
-                          _tokenGenerator(order);
-                          copyToClipboard(_token);
-                          Navigator.of(context).pushNamed(Routes.verification);
-                        },
-                        child: Text("Copy Code &\nAccess Fridge"),
-                      )
-                    : ElevatedButton(
-                        onPressed: () {
-                          acceptOrder(context, order);
-                          InAppNotification.showMessage(context,
-                              msg: "Order is not in Accepted Tab",
-                              color: Colors.lightBlueAccent);
-                        },
-                        child: Text("Accept Order"),
+            order.status != OrderStatus.delivered
+                ? Row(
+                    children: [
+                      ElevatedButton(
+                        onPressed: Navigator.of(context).pop,
+                        style: AppTheme.buttonStyle["secondary"],
+                        child: Text("Close"),
                       ),
-              ],
-            ):ElevatedButton(
-              onPressed: Navigator.of(context).pop,
-              style: AppTheme.buttonStyle["secondary"],
-              child: Text("Close"),
-            ),
+                      SizedBox(width: 20),
+                      order.status == OrderStatus.assigned
+                          ? ElevatedButton(
+                              onPressed: () {
+                                _tokenGenerator(order);
+                                copyToClipboard(_token);
+                                Navigator.of(context)
+                                    .pushNamed(Routes.verification, arguments: order.fridgeId);
+                              },
+                              child: Text("Copy Code &\nAccess Fridge"),
+                            )
+                          : ElevatedButton(
+                              onPressed: () async =>
+                                  await acceptOrder(context, order),
+                              child: Text("Accept Order"),
+                            ),
+                    ],
+                  )
+                : ElevatedButton(
+                    onPressed: Navigator.of(context).pop,
+                    style: AppTheme.buttonStyle["secondary"],
+                    child: Text("Close"),
+                  ),
           ],
         );
       },
     );
   }
 
-  _getOrderCard(Order order) {
+  Widget _getOrderCard(Order order) {
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: Row(
@@ -182,9 +227,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
         children: [
           Text("Order #${order.id}"),
           ElevatedButton(
-            onPressed: () {
-              _orderScreen(context, order);
-            },
+            onPressed: () => _orderScreen(context, order),
             child: Text("View", textAlign: TextAlign.center),
           ),
           SizedBox(
@@ -241,7 +284,14 @@ class _DriverDashboardState extends State<DriverDashboard> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text("Orders"),
-          actions: [ElevatedButton(onPressed: () {Navigator.of(context).pushNamed(Routes.driverDashboard);}, child: Text("Refresh"))],
+          actions: [
+            ElevatedButton(
+              onPressed: () async {
+                await _loadOrders();
+              },
+              child: Text("Refresh"),
+            )
+          ],
           bottom: TabBar(
             // TODO: if TabBar is used in more places, move the styles to theme (`AppTheme.theme -> tabBarTheme`)
             labelColor: Colors.green.shade700,
@@ -259,8 +309,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               child: freeOrders.isNotEmpty
                   ? Column(
                       children: [
-                        for (final order in freeOrders)
-                          _getOrderCard(order),
+                        for (final order in freeOrders) _getOrderCard(order),
                       ],
                     )
                   : Text("There are no Orders"),
@@ -268,16 +317,14 @@ class _DriverDashboardState extends State<DriverDashboard> {
             Center(
               child: acceptedOrders.isNotEmpty
                   ? Column(children: [
-                      for (final order in acceptedOrders)
-                        _getOrderCard(order),
+                      for (final order in acceptedOrders) _getOrderCard(order),
                     ])
                   : Text("There are no Orders"),
             ),
             Center(
-              child: acceptedOrders.isNotEmpty
+              child: deliveredOrders.isNotEmpty
                   ? Column(children: [
-                      for (final order in acceptedOrders)
-                        _getOrderCard(order),
+                      for (final order in deliveredOrders) _getOrderCard(order),
                     ])
                   : Text("There are no Orders"),
             ),

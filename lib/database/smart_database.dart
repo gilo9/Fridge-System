@@ -4,6 +4,7 @@ import "package:smart_fridge/database/db_where_stmt.dart";
 
 import "package:smart_fridge/models/base_db_model.dart";
 import "package:smart_fridge/models/fridge.dart";
+import "package:smart_fridge/models/fridge_access_code.dart";
 import "package:smart_fridge/models/user.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/fridge_alert.dart";
@@ -19,6 +20,7 @@ abstract class SmartDatabase {
     User: "Users",
     FridgeItem: "FridgeItems",
     FridgeAlert: "FridgeAlerts",
+    FridgeAccessCode: "FridgeAccessCodes",
     Order: "Orders",
   };
 
@@ -28,6 +30,7 @@ abstract class SmartDatabase {
     if (T == User) return User.fromDb(row) as T;
     if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
     if (T == FridgeAlert) return FridgeAlert.fromDb(row) as T;
+    if (T == FridgeAccessCode) return FridgeAccessCode.fromDb(row) as T;
     if (T == Order) return Order.fromDb(row) as T;
 
     // Error case
@@ -96,6 +99,16 @@ abstract class SmartDatabase {
             DeliveredDate DATE NULL,
             DriverId INT NULL,
             Status ENUM('Created', 'Assigned', 'Delivered') NOT NULL,
+            FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE,
+            FOREIGN KEY (DriverId) REFERENCES Users(Id) ON DELETE CASCADE
+          );
+
+          CREATE TABLE FridgeAccessCodes (
+            Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            FridgeId INT NOT NULL,
+            AccessCode CHAR(4) NOT NULL,
+            ValidUntil DATETIME NOT NULL,
+            DriverId INT NULL,
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE,
             FOREIGN KEY (DriverId) REFERENCES Users(Id) ON DELETE CASCADE
           );

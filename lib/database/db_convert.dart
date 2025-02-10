@@ -26,9 +26,12 @@ abstract class DbConvert {
     return dbValue == null ? null : DateTime.parse(dbValue);
   }
 
-  static String getStrFromDate(DateTime date) =>
+  static String getStrDateTime(DateTime date) =>
+      DateFormat("yyyy-MM-dd HH:mm:ss").format(date);
+
+  static String getStrDate(DateTime date) =>
       DateFormat("yyyy-MM-dd").format(date);
 
-  static String? getStrFromNullableDate(DateTime? date) =>
+  static String? getStrNullableDate(DateTime? date) =>
       date == null ? null : DateFormat("yyyy-MM-dd").format(date);
 }
