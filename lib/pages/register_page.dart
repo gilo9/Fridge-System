@@ -12,6 +12,8 @@ import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/theme.dart";
 
+import "../storage/in_app_storage.dart";
+
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -144,7 +146,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return MaterialApp(
+        theme: InAppStorage.colorBlindMode ? AppTheme.colourBlindTheme : AppTheme.theme,
+        home: Builder(
+        builder: (context) => Scaffold(
       appBar: AppBar(title: const Text("Register")),
       body: Padding(
         padding: EdgeInsets.only(left: 16, right: 16),
@@ -178,6 +183,9 @@ class _RegisterPageState extends State<RegisterPage> {
                           ],
                         ),
                       ),
+
+
+
                       TextFormField(
                         controller: emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -302,6 +310,8 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         ),
       ),
+        ),
+        ),
     );
   }
 
