@@ -23,7 +23,7 @@ void main() {
     return;
   }
 
-  // Set the databae ip config
+  // Set the database ip config
   SmartDatabase.configs = DbConfigs(databaseIp: dbIp);
 
   // All good - run application
@@ -38,7 +38,10 @@ class Application extends StatelessWidget {
     return MaterialApp(
       initialRoute: Routes.login,
       routes: Routes.appRoutes,
-      theme: AppTheme.theme,
+
     );
   }
+
 }
+
+
