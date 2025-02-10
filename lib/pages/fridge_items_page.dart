@@ -435,6 +435,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
               labelText: "Expires On",
               suffixIcon: Icon(Icons.calendar_today_rounded),
             ),
+            readOnly: true,
             onTap: () => _selectExpiresOn(context),
           ),
           Padding(

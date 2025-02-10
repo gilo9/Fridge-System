@@ -1,15 +1,11 @@
-import "dart:math" show Random;
-import "dart:convert";
-
-import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
-
-import "../notifications/in_app_notification.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/models/order.dart";
 
 class VerificationPage extends StatefulWidget {
   const VerificationPage({super.key});
@@ -19,14 +15,14 @@ class VerificationPage extends StatefulWidget {
 }
 
 class _VerificationPageState extends State<VerificationPage> {
-  late final fridgeId = ModalRoute.of(context)?.settings.arguments as int;
+  // Get `Order` from route arguments
+  late final order = ModalRoute.of(context)?.settings.arguments as Order;
 
   final List<TextEditingController> controllers =
       List.generate(4, (index) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(4, (index) => FocusNode());
   final secureStorage = FlutterSecureStorage();
   String inputText = "";
-  String? _token;
 
   @override
   void initState() {
@@ -53,24 +49,28 @@ class _VerificationPageState extends State<VerificationPage> {
     }
   }
 
-  Future<void> handlePaste() async {
+  Future<void> handlePaste(BuildContext context) async {
     ClipboardData? code = await Clipboard.getData(Clipboard.kTextPlain);
 
-    if (code == null) {
-      Exception("error getting paste data");
-    } else {
+    if (code?.text?.length == 4) {
       for (int i = 0; i < 4; i++) {
-        controllers[i].text = code.text![i];
+        controllers[i].text = code!.text![i];
+      }
+    } else {
+      if (context.mounted) {
+        InAppNotification.showMessage(
+          context,
+          msg: "Invalid clipboard data format",
+          color: Colors.red,
+          duration: Duration(seconds: 2),
+        );
       }
     }
   }
 
   Future<String?> getCode(BuildContext context) async {
     final code = await secureStorage.read(key: "code:${InAppStorage.userId}");
-    _token = code!;
-    if (context.mounted) {
-      Exception("Error loading code");
-    }
+    if (code == null) return null;
     return code.split(",")[0].split(":")[1].trim();
   }
 
@@ -127,9 +127,7 @@ class _VerificationPageState extends State<VerificationPage> {
             ]),
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               ElevatedButton(
-                onPressed: () async {
-                  await handlePaste();
-                },
+                onPressed: () async => await handlePaste(context),
                 child: const Text("Paste Code"),
               ),
               ElevatedButton(
@@ -138,11 +136,12 @@ class _VerificationPageState extends State<VerificationPage> {
                   if (!context.mounted) return;
 
                   if (success) {
-                    Navigator.of(context).pushNamed(Routes.orderItems);
+                    Navigator.of(context)
+                        .pushNamed(Routes.deliveryItems, arguments: order);
                   } else {
                     InAppNotification.showMessage(
                       context,
-                      msg: "Invalid Code\nPlease try again",
+                      msg: "Invalid Code",
                       color: Colors.red,
                       duration: Duration(seconds: 2),
                     );

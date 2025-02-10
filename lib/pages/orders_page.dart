@@ -62,17 +62,20 @@ class _OrdersPageState extends State<OrdersPage> {
     return Column(children: [
       Expanded(
           child: Stack(children: [
-        SingleChildScrollView(
-            child: Center(
-                child: Column(children: [
-          if (orders.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 100),
-              child: Text("No Orders created"),
-            )
-          else
-            for (final order in orders) _getOrderCard(order),
-        ]))),
+        Container(
+          constraints: BoxConstraints(maxHeight: 650),
+          child: SingleChildScrollView(
+              child: Center(
+                  child: Column(children: [
+            if (orders.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 100),
+                child: Text("No Orders created"),
+              )
+            else
+              for (final order in orders) _getOrderCard(order),
+          ]))),
+        ),
         Positioned(
             bottom: 20,
             right: 20,

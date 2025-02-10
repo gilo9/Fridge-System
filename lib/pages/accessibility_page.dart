@@ -42,8 +42,8 @@ class _AccessibilityPageState extends State<AccessibilityPage> {
               const SizedBox(height: 30),
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text("Back"),
                 style: AppTheme.buttonStyle["secondary"],
+                child: const Text("Back"),
               ),
             ],
           ),

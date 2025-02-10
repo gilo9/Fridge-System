@@ -127,17 +127,21 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
     return Column(children: [
       Expanded(
           child: Stack(children: [
-        SingleChildScrollView(
+        Container(
+          constraints: BoxConstraints(maxHeight: 650),
+          child: SingleChildScrollView(
             child: Center(
                 child: Column(children: [
-          if (orderItems.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 100),
-              child: Text("Fridge is empty"),
-            )
-          else
-            for (final orderItem in orderItems) _OrderItemWidget(orderItem),
-        ]))),
+              if (orderItems.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 100),
+                  child: Text("Fridge is empty"),
+                )
+              else
+                for (final orderItem in orderItems) _OrderItemWidget(orderItem),
+            ])),
+          ),
+        ),
         Positioned(
             bottom: 20,
             left: 10,
@@ -148,8 +152,16 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
                       .where((i) => i.amount > 0) // Only take real items
                       .toList();
 
-                  final itemListStr = jsonEncode(orderItemsList);
+                  if (orderItemsList.isEmpty) {
+                    InAppNotification.showMessage(
+                      context,
+                      msg: "Order cannot be empty",
+                      color: Colors.yellow,
+                    );
+                    return;
+                  }
 
+                  final itemListStr = jsonEncode(orderItemsList);
                   final newOrder = Order(
                     id: 0,
                     fridgeId: InAppStorage.fridgeId!,
@@ -207,9 +219,9 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
       barrierColor: Colors.black.withAlpha(64),
       builder: (context) => _CreateNewOrderItemDialog(addItem: (item) {
         setState(() {
+          // Add to the bottom.
+          // Note!* for some reason if item added to middle/start of the list, `Amount` does not get retrieved from dialog (but value get saved)
           orderItems.add(item);
-          orderItems.sort((a, b) =>
-              a.item.name.toLowerCase().compareTo(b.item.name.toLowerCase()));
         });
       }),
     );

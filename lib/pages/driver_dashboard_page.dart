@@ -43,15 +43,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
     await secureStorage.write(
         key: "code:${InAppStorage.userId}",
         value: "code: $_token, expDate: $expDate");
-    if (context.mounted) {
-      Exception("Error Saving Code");
-    }
   }
 
   Future<void> acceptOrder(BuildContext context, Order order) async {
-    if (InAppStorage.userId == null) {
-      throw Exception("User is not logged in?!?!");
-    }
+    // if (InAppStorage.userId == null) {
+    //   throw Exception("User is not logged in?!?!");
+    // }
 
     final updatedOrder = Order(
       id: order.id,
@@ -79,11 +76,11 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   Future<void> _loadOrders() async {
-    if (InAppStorage.userId == null) {
-      throw Exception("User is not logged in?!?!");
-    }
+    // if (InAppStorage.userId == null) {
+    //   throw Exception("User is not logged in?!?!");
+    // }
 
-    // TODO: possible to combine all statments below into a single query using updated AND/OR (conditional) logic & JOIN statement
+    // TODO: possible to combine all statements below into a single query using updated AND/OR (conditional) logic & JOIN statement
     /// Not added due to lack of time :(
     final dbFreeOrders = await SmartDatabase.getData<Order>({
       // Order.status
@@ -155,7 +152,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
   void copyToClipboard(String text) {
     Clipboard.setData(ClipboardData(text: text));
     InAppNotification.showMessage(context,
-        msg: "Code copied to clipboard", color: Colors.greenAccent);
+        msg: "Code copied", color: Colors.greenAccent);
   }
 
   void _orderScreen(BuildContext context, Order order) {
@@ -194,10 +191,20 @@ class _DriverDashboardState extends State<DriverDashboard> {
                       order.status == OrderStatus.assigned
                           ? ElevatedButton(
                               onPressed: () {
+                                // Close the popup
+                                Navigator.of(context).pop();
+
                                 _tokenGenerator(order);
                                 copyToClipboard(_token);
                                 Navigator.of(context)
-                                    .pushNamed(Routes.verification, arguments: order.fridgeId);
+                                    .pushNamed(Routes.verification,
+                                        arguments: order)
+                                    .then((value) {
+                                  if (value == true) {
+                                    // If got `true` passing from inside, means order delivered, need to update the page
+                                    _loadOrders();
+                                  }
+                                });
                               },
                               child: Text("Copy Code &\nAccess Fridge"),
                             )

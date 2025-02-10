@@ -8,13 +8,13 @@ class NumberRangeFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
       TextEditingValue oldValue, TextEditingValue newValue) {
-    if (newValue.text.isEmpty) return newValue;
+    if (newValue.text.isEmpty) return TextEditingValue(text: minValue.toString());
 
     final int? number = int.tryParse(newValue.text);
     if (number == null) return oldValue;
     if (number < minValue) return TextEditingValue(text: minValue.toString());
     if (number > maxValue) return TextEditingValue(text: maxValue.toString());
 
-    return newValue;
+    return TextEditingValue(text: number.toString());
   }
 }

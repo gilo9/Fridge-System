@@ -20,8 +20,8 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController emailController = TextEditingController(text:"driver@driver.com");
+  final TextEditingController passwordController = TextEditingController(text:"123456");
 
   Future<void> login(BuildContext context) async {
     if (formKey.currentState!.validate()) {

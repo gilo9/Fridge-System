@@ -147,171 +147,172 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-        theme: InAppStorage.colorBlindMode ? AppTheme.colourBlindTheme : AppTheme.theme,
-        home: Builder(
+      theme: InAppStorage.colorBlindMode
+          ? AppTheme.colourBlindTheme
+          : AppTheme.theme,
+      home: Builder(
         builder: (context) => Scaffold(
-      appBar: AppBar(title: const Text("Register")),
-      body: Padding(
-        padding: EdgeInsets.only(left: 16, right: 16),
-        child: SingleChildScrollView(
-          child: Center(
-            child: Column(
-              children: [
-                AppTheme.getGradientIcon(Icons.person_add),
-                Form(
-                  key: formKey,
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 10, bottom: 10),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            getRadioButton(UserRole.headChef, () {
-                              fridgeNameKey.currentState?.reset();
-                              fridgeAddressKey.currentState?.reset();
-                              setState(() => role = UserRole.headChef);
-                            }),
-                            getRadioButton(UserRole.chef, () {
-                              fridgeIdKey.currentState?.reset();
-                              setState(() => role = UserRole.chef);
-                            }),
-                            getRadioButton(UserRole.driver, () {
-                              fridgeIdKey.currentState?.reset();
-                              setState(() => role = UserRole.driver);
-                            }),
-                          ],
-                        ),
-                      ),
+          appBar: AppBar(title: const Text("Register")),
+          body: Padding(
+            padding: EdgeInsets.only(left: 16, right: 16),
+            child: SingleChildScrollView(
+              child: Center(
+                child: Column(
+                  children: [
+                    AppTheme.getGradientIcon(Icons.person_add),
+                    Form(
+                      key: formKey,
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding:
+                                const EdgeInsets.only(right: 10, bottom: 10),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                getRadioButton(UserRole.headChef, () {
+                                  fridgeNameKey.currentState?.reset();
+                                  fridgeAddressKey.currentState?.reset();
+                                  setState(() => role = UserRole.headChef);
+                                }),
+                                getRadioButton(UserRole.chef, () {
+                                  fridgeIdKey.currentState?.reset();
+                                  setState(() => role = UserRole.chef);
+                                }),
+                                getRadioButton(UserRole.driver, () {
+                                  fridgeIdKey.currentState?.reset();
+                                  setState(() => role = UserRole.driver);
+                                }),
+                              ],
+                            ),
+                          ),
+                          TextFormField(
+                            controller: emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(labelText: "Email"),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return "Please enter your email";
+                              }
 
+                              // Validate email regex
+                              // *Name - ` [a-zA-Z0-9._%+-] `
+                              // *Domain - ` @[a-zA-Z0-9.-] `
+                              // *Top-level Domain - ` [a-zA-Z]{2,} `
 
-
-                      TextFormField(
-                        controller: emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(labelText: "Email"),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Please enter your email";
-                          }
-
-                          // Validate email regex
-                          // *Name - ` [a-zA-Z0-9._%+-] `
-                          // *Domain - ` @[a-zA-Z0-9.-] `
-                          // *Top-level Domain - ` [a-zA-Z]{2,} `
-
-                          if (!RegExp(
-                                  r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
-                              .hasMatch(value)) {
-                            return "Enter a valid email";
-                          }
-                          return null;
-                        },
+                              if (!RegExp(
+                                      r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+                                  .hasMatch(value)) {
+                                return "Enter a valid email";
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          TextFormField(
+                            controller: passwordController,
+                            decoration: InputDecoration(labelText: "Password"),
+                            obscureText: true, // Hide characters
+                            obscuringCharacter: "*",
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return "Please enter your password";
+                              }
+                              if (value.length < 6) {
+                                return "Password must be at least 6 characters long";
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          TextFormField(
+                            controller: confirmPasswordController,
+                            decoration:
+                                InputDecoration(labelText: "Confirm Password"),
+                            obscureText: true, // Hide characters
+                            obscuringCharacter: "*",
+                            validator: (value) {
+                              if (value != passwordController.text) {
+                                return "Must match password";
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+                          if (isHeadChef) ...[
+                            TextFormField(
+                              key: fridgeNameKey,
+                              controller: fridgeNameController,
+                              decoration: InputDecoration(
+                                  labelText: "Fridge Name (create a new one)"),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return "Please enter a Fridge Name";
+                                }
+                                if (value.length > 64) {
+                                  return "Please keep name shorter than 64 characters";
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 20),
+                            TextFormField(
+                              key: fridgeAddressKey,
+                              controller: fridgeAddressController,
+                              decoration:
+                                  InputDecoration(labelText: "Fridge Address"),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return "Please enter a Fridge Address";
+                                }
+                                if (value.length > 512) {
+                                  return "Please keep address shorter than 512 characters";
+                                }
+                                return null;
+                              },
+                            )
+                          ] else if (isChef)
+                            TextFormField(
+                              key: fridgeIdKey,
+                              controller: fridgeIdController,
+                              decoration:
+                                  InputDecoration(labelText: "Fridge ID"),
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return "Please enter a Fridge ID";
+                                }
+                                int? number = int.tryParse(value);
+                                if (number == null || number < 1) {
+                                  return "Fridge ID must be a positive number";
+                                }
+                                return null;
+                              },
+                            ),
+                          const SizedBox(height: 30),
+                          ElevatedButton(
+                            onPressed: () => register(context),
+                            child: const Text("Register"),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(context)
+                                .pushReplacementNamed(Routes.login),
+                            style: AppTheme.buttonStyle["secondary"],
+                            child: const Text("Back to Login"),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        controller: passwordController,
-                        decoration: InputDecoration(labelText: "Password"),
-                        obscureText: true, // Hide characters
-                        obscuringCharacter: "*",
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Please enter your password";
-                          }
-                          if (value.length < 6) {
-                            return "Password must be at least 6 characters long";
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        controller: confirmPasswordController,
-                        decoration:
-                            InputDecoration(labelText: "Confirm Password"),
-                        obscureText: true, // Hide characters
-                        obscuringCharacter: "*",
-                        validator: (value) {
-                          if (value != passwordController.text) {
-                            return "Must match password";
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-                      if (isHeadChef) ...[
-                        TextFormField(
-                          key: fridgeNameKey,
-                          controller: fridgeNameController,
-                          decoration: InputDecoration(
-                              labelText: "Fridge Name (create a new one)"),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return "Please enter a Fridge Name";
-                            }
-                            if (value.length > 64) {
-                              return "Please keep name shorter than 64 characters";
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        TextFormField(
-                          key: fridgeAddressKey,
-                          controller: fridgeAddressController,
-                          decoration:
-                              InputDecoration(labelText: "Fridge Address"),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return "Please enter a Fridge Address";
-                            }
-                            if (value.length > 512) {
-                              return "Please keep address shorter than 512 characters";
-                            }
-                            return null;
-                          },
-                        )
-                      ] else if (isChef)
-                        TextFormField(
-                          key: fridgeIdKey,
-                          controller: fridgeIdController,
-                          decoration: InputDecoration(labelText: "Fridge ID"),
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return "Please enter a Fridge ID";
-                            }
-                            int? number = int.tryParse(value);
-                            if (number == null || number < 1) {
-                              return "Fridge ID must be a positive number";
-                            }
-                            return null;
-                          },
-                        ),
-                      const SizedBox(height: 30),
-                      ElevatedButton(
-                        onPressed: () => register(context),
-                        child: const Text("Register"),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => Navigator.of(context)
-                            .pushReplacementNamed(Routes.login),
-                        style: AppTheme.buttonStyle["secondary"],
-                        child: const Text("Back to Login"),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
       ),
-        ),
-        ),
     );
   }
 

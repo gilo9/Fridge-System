@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import "package:flutter/material.dart";
+
+import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
-import '../theme.dart';
 
 class ThemeHelper with ChangeNotifier {
   bool get isColorBlindMode {
