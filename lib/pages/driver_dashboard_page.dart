@@ -46,9 +46,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   Future<void> acceptOrder(BuildContext context, Order order) async {
-    // if (InAppStorage.userId == null) {
-    //   throw Exception("User is not logged in?!?!");
-    // }
+    if (InAppStorage.userId == null) {
+      throw Exception("User is not logged in?!?!");
+    }
 
     final updatedOrder = Order(
       id: order.id,
@@ -76,9 +76,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   Future<void> _loadOrders() async {
-    // if (InAppStorage.userId == null) {
-    //   throw Exception("User is not logged in?!?!");
-    // }
+    if (InAppStorage.userId == null) {
+      throw Exception("User is not logged in?!?!");
+    }
 
     // TODO: possible to combine all statements below into a single query using updated AND/OR (conditional) logic & JOIN statement
     /// Not added due to lack of time :(

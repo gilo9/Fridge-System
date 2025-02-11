@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/helpers/file_helper.dart";
 import "package:smart_fridge/models/order_item.dart";
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
@@ -39,7 +40,9 @@ class _OrdersPageState extends State<OrdersPage> {
           target: InAppStorage.fridgeId,
         ),
       });
-      setState(() => orders = dbOrders);
+
+      // Reverse order to see latest orders first
+      setState(() => orders = dbOrders..sort((a, b) => a.id - b.id));
     } catch (e) {
       // In case of error - unset loaded items
       orders = [];
@@ -73,7 +76,7 @@ class _OrdersPageState extends State<OrdersPage> {
                 child: Text("No Orders created"),
               )
             else
-              for (final order in orders) _getOrderCard(order),
+              for (final order in orders) _getOrderCard(context, order),
           ]))),
         ),
         Positioned(
@@ -100,7 +103,7 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 }
 
-Widget _getOrderCard(Order order) {
+Widget _getOrderCard(BuildContext context, Order order) {
   final deliveredDateStr = order.deliveredDate == null
       ? "not yet"
       : DateHelper.dateToStr(order.deliveredDate!);
@@ -134,8 +137,17 @@ Widget _getOrderCard(Order order) {
             ),
           ),
           IconButton(
-            onPressed: () {},
-            // _completeOrder(context, currentOrder),
+            onPressed: () {
+              final fileContent = orderItems
+                  .map((o) => "${o.name} ${o.amount} ${o.amountType}")
+                  .join("\n");
+
+              FileHelper.dowloadFile(
+                context,
+                fileName: "order${order.id}.txt",
+                fileContent: fileContent,
+              );
+            },
             icon: Icon(
               Icons.file_download,
               color: Colors.cyan.shade800,

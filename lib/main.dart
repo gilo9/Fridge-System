@@ -37,12 +37,10 @@ class Application extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      initialRoute: Routes.login,
-      routes: Routes.appRoutes,
-      theme: InAppStorage.colorBlindMode ? AppTheme.colourBlindTheme : AppTheme.theme
-    );
+        initialRoute: Routes.login,
+        routes: Routes.appRoutes,
+        theme: InAppStorage.colorBlindMode
+            ? AppTheme.colourBlindTheme
+            : AppTheme.theme);
   }
-
 }
-
-

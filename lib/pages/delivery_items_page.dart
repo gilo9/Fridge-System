@@ -7,6 +7,7 @@ import "package:smart_fridge/database/smart_database.dart";
 
 import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
 import "package:smart_fridge/helpers/dialog_helper.dart";
+import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/models/order_item.dart";
@@ -124,6 +125,15 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
                       );
 
                       await SmartDatabase.insertData(newFridgeItem);
+
+                      // Update Alerts
+                      await SmartDatabase.updateSingleAttr<FridgeAlert>(
+                        orderItem.originalId,
+                        AlertStatus.fulfilled.toString(),
+                        "Status",
+                        // Update by `FridgeItemId`
+                        key: "FridgeItemId",
+                      );
                     }
 
                     final updatedOrder = Order(

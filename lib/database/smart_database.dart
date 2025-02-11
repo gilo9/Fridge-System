@@ -143,8 +143,9 @@ abstract class SmartDatabase {
 
   static String _getWhereSingleStmt(MapEntry<String, DbWhereStmt> stmt,
       {bool isFirst = false}) {
+    // Use SQL `BINARY` to force case-sensitive comparison
     final target = stmt.value.action != DatabaseWhereActionEnum.inListInt
-        ? ":${stmt.key}"
+        ? "${stmt.value.isCaseSensitive ? "BINARY " : ""}:${stmt.key}"
         : "(${(stmt.value.target as List<int>).join(", ")})";
 
     // Ignore condition for the first `where stmt`
@@ -188,24 +189,6 @@ abstract class SmartDatabase {
     return items;
   }
 
-  static Future<bool> deleteAllTableData<T extends BaseDbModel>() async {
-    final table = _objectTables[T]!;
-
-    bool isSuccess = false;
-    final pool = _getConnection();
-
-    try {
-      // TODO!: Must contain proper WHERE statment as could be used simultaneously in multiple instances
-      final results = await pool.execute("DELETE FROM $table");
-
-      isSuccess = results.affectedRows > BigInt.from(0);
-    } finally {
-      await pool.close();
-    }
-
-    return isSuccess;
-  }
-
   // Use simple update for now (update full object)
   static Future<bool> updateData<T extends BaseDbModel>(T item) async {
     final table = _objectTables[T]!;
@@ -236,7 +219,11 @@ abstract class SmartDatabase {
 
   // Update single attribute only
   static Future<bool> updateSingleAttr<T extends BaseDbModel>(
-      int id, dynamic value, String attr) async {
+    int id,
+    dynamic value,
+    String attr, {
+    String key = "Id",
+  }) async {
     final table = _objectTables[T]!;
 
     bool isSuccess = false;
@@ -245,7 +232,7 @@ abstract class SmartDatabase {
     try {
       final data = {attr: value};
       final results = await pool.execute(
-          "UPDATE $table SET $attr = :$attr WHERE Id = $id", data);
+          "UPDATE $table SET $attr = :$attr WHERE $key = $id", data);
 
       isSuccess = results.affectedRows > BigInt.from(0);
     } finally {

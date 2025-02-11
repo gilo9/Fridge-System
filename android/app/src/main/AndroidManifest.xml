@@ -2,13 +2,16 @@
     <!-- The INTERNET permission is required for Database comminucation -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- Download files -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+
     <application
         android:label="Smart Fridge R Us"
         android:name="${applicationName}"
-        android:screenOrientation="landscape"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

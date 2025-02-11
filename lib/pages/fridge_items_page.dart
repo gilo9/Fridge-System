@@ -77,14 +77,15 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
         ),
       });
 
-      setState(() {
-        // Sort items by name
-        fridgeItems = items
-          ..sort(
-              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      // Sort items by name
+      items.sort((a, b) {
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
 
-        // Set alerts
+      setState(() {
+        // Set items & alerts
         fridgeAlerts = alerts;
+        fridgeItems = items;
       });
     } catch (e) {
       // In case of error - unset loaded items & alerts
@@ -120,6 +121,8 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
           else
             for (final fridgeItem in fridgeItems)
               _FridgeItemWidget(
+                // Use key to ensure proper rebuils
+                key: ValueKey(fridgeItem.id),
                 item: fridgeItem,
                 alert: fridgeAlerts
                     .where((a) => a.fridgeItemId == fridgeItem.id)
@@ -168,6 +171,7 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
 
 class _FridgeItemWidget extends StatefulWidget {
   const _FridgeItemWidget({
+    super.key,
     required this.item,
     required this.alert,
     required this.openItemDialog,
@@ -216,6 +220,7 @@ class _FridgeItemWidgetState extends State<_FridgeItemWidget> {
           successMsg: "Alert Has Been Created for this item",
           successColor: Colors.blueAccent,
           failureMsg: "Unexcepted error happen during alert creation",
+          duration: Duration(seconds: 2),
         );
       }
 

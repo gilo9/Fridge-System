@@ -5,6 +5,7 @@ import "package:smart_fridge/database/db_convert.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/helpers/dialog_helper.dart";
+import "package:smart_fridge/helpers/file_helper.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
 import "package:smart_fridge/helpers/date_helper.dart";
@@ -76,7 +77,9 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
         ),
       });
 
-      setState(() => historyItems = items);
+      // Sort by oldest at the top
+      setState(() => historyItems = items
+        ..sort((a, b) => a.insertedOn.compareTo(b.insertedOn)));
     } catch (e) {
       // In case of error - unset items
       historyItems = [];
@@ -149,21 +152,54 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 5),
-                    child: ElevatedButton(
-                      onPressed: () => _getItems(context),
-                      child: Text("Search"),
+                    child: Stack(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ElevatedButton(
+                              onPressed: () => _getItems(context),
+                              child: Text("Search"),
+                            ),
+                          ],
+                        ),
+                        if (historyItems.isNotEmpty)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              ElevatedButton(
+                                onPressed: () {
+                                  final fileContent = historyItems
+                                      .map((o) =>
+                                          "${o.name} ${o.amount} ${o.amountType}")
+                                      .join("\n");
+
+                                  FileHelper.dowloadFile(
+                                    context,
+                                    fileName:
+                                        "report_${startDateController.text.replaceAll("/", "-")}--${endDateController.text.replaceAll("/", "-")}.txt",
+                                    fileContent: fileContent,
+                                  );
+                                },
+                                child: Text("Download"),
+                              ),
+                            ],
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            SingleChildScrollView(
-                child: Column(
-              children: [
-                for (final item in historyItems) _getItemCard(item),
-                if (historyItems.isEmpty) Text("No Items")
-              ],
-            ))
+            Expanded(
+              child: SingleChildScrollView(
+                  child: Column(
+                children: [
+                  for (final item in historyItems) _getItemCard(item),
+                  if (historyItems.isEmpty) Text("No Items found")
+                ],
+              )),
+            )
           ],
         ),
       ),

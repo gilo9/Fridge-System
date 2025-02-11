@@ -45,19 +45,22 @@ abstract class InAppNotification {
           child: Material(
             color: Colors.transparent,
             child: Center(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: InAppNotificationWidget(
-                    fullDuration: duration,
-                    child: Text(
-                      msg,
-                      style: textStyle,
-                      textAlign: TextAlign.center,
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: InAppNotificationWidget(
+                      fullDuration: duration,
+                      child: Text(
+                        msg,
+                        style: textStyle,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ),

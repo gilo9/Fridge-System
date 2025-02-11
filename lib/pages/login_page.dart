@@ -33,7 +33,7 @@ class _LoginPageState extends State<LoginPage> {
       final email = emailController.text.trim();
       final password = passwordController.text;
 
-      //sha256 hashing
+      // Hashing `sha256`
       final passwordHash = sha256.convert(utf8.encode(password)).toString();
 
       final users = await SmartDatabase.getData<User>({
@@ -42,6 +42,7 @@ class _LoginPageState extends State<LoginPage> {
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
           target: email,
+          isCaseSensitive: true, // Check case-sensitive
         ),
         // User.passwordHash
         "PasswordHash": DbWhereStmt(

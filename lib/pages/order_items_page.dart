@@ -2,6 +2,7 @@ import "dart:convert" show jsonEncode;
 
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:smart_fridge/custom_widgets/loader.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/models/order_item.dart";
 
@@ -15,10 +16,12 @@ import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/fridge_alert.dart";
 
 class _OrderItemWithAlert {
-  _OrderItemWithAlert(this.item, this.alert);
+  _OrderItemWithAlert(this.item, this.alert, this.alertId);
 
   final OrderItem item;
   AlertStatus? alert;
+
+  int? alertId;
 }
 
 class OrderItemsPage extends StatefulWidget {
@@ -71,21 +74,31 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
       });
 
       final List<_OrderItemWithAlert> orderItemsCreated = [];
+      final today = DateTime.now();
       Set<String> coveredItems = {};
-      for (final fridgeItem in items) {
-        final item = OrderItem(
-          name: fridgeItem.name,
+      for (final item in items) {
+        final orderItem = OrderItem(
+          originalId: item.id,
+          name: item.name,
           amount: 0,
-          amountType: fridgeItem.amountType,
+          amountType: item.amountType,
         );
 
-        final alert = alerts
-            .where((a) => a.fridgeItemId == fridgeItem.id)
-            .firstOrNull
-            ?.status;
+        if (item.name == "Milk") {
+          print("HI");
+        }
 
-        final newItem = _OrderItemWithAlert(item, alert);
-        final itemName = fridgeItem.name.toLowerCase().trim();
+        // Only check alerts for non-expired items
+        // Add 1 day, because item is expired at the end of written date
+        final checkAlert =
+            !item.expiredOn.add(Duration(days: 1)).isBefore(today);
+        final alert = checkAlert
+            ? alerts.where((a) => a.fridgeItemId == item.id).firstOrNull
+            : null;
+
+        final newItem =
+            _OrderItemWithAlert(orderItem, alert?.status, alert?.id);
+        final itemName = item.name.toLowerCase().trim();
         if (coveredItems.add(itemName)) {
           orderItemsCreated.add(newItem);
         } else if (alert != null) {
@@ -93,17 +106,36 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
               .firstWhere((i) => i.item.name.toLowerCase().trim() == itemName);
 
           // Use only like `hardest` alert status
-          if (sameNameOrderItem.alert == null || alert == AlertStatus.active) {
-            sameNameOrderItem.alert = alert;
+          if (sameNameOrderItem.alert == null ||
+              alert.status == AlertStatus.active) {
+            sameNameOrderItem.alert = alert.status;
+            sameNameOrderItem.alertId = alert.id;
           }
         }
       }
 
+      // Show items that are `alerted` at top
+      // Sort items by Alert Status first, if same status, then sort by name
+      orderItemsCreated.sort((a, b) {
+        // Both items has no alerts
+        if (a.alert == null && b.alert == null) {
+          return a.item.name.toLowerCase().compareTo(b.item.name.toLowerCase());
+        }
+
+        // Alert null handles
+        if (a.alert == null) return 1;
+        if (b.alert == null) return -1;
+
+        // Sort by alert status first
+        final statusComparison = a.alert!.index.compareTo(b.alert!.index);
+        if (statusComparison != 0) return statusComparison;
+
+        // If same alert status, sort by name
+        return a.item.name.toLowerCase().compareTo(b.item.name.toLowerCase());
+      });
+
       setState(() {
-        // Sort items by name
-        // No need lowername as we get only unique fridge items
-        orderItems = orderItemsCreated
-          ..sort((a, b) => a.item.name.compareTo(b.item.name));
+        orderItems = orderItemsCreated;
       });
     } catch (e) {
       // In case of error - unset loaded items
@@ -161,30 +193,56 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
                     return;
                   }
 
-                  final itemListStr = jsonEncode(orderItemsList);
-                  final newOrder = Order(
-                    id: 0,
-                    fridgeId: InAppStorage.fridgeId!,
-                    itemList: itemListStr,
-                    orderDate: DateTime.now(),
-                    deliveredDate: null,
-                    driverId: null,
-                    status: OrderStatus.created,
-                  );
-
-                  final success =
-                      await SmartDatabase.insertData(newOrder) != null;
-
-                  if (context.mounted) {
-                    InAppNotification.showSuccessOrFailure(
-                      context,
-                      isSuccess: success,
-                      failureMsg: "Unexpected Error during order creation",
-                      duration: Duration(seconds: 2),
+                  Loader loader = Loader();
+                  loader.show(context);
+                  try {
+                    final itemListStr = jsonEncode(orderItemsList);
+                    final newOrder = Order(
+                      id: 0,
+                      fridgeId: InAppStorage.fridgeId!,
+                      itemList: itemListStr,
+                      orderDate: DateTime.now(),
+                      deliveredDate: null,
+                      driverId: null,
+                      status: OrderStatus.created,
                     );
 
-                    // Go back to `Orders` Page
-                    if (success) Navigator.of(context).pop(true);
+                    final success =
+                        await SmartDatabase.insertData(newOrder) != null;
+
+                    // Update alerts to set them as `delivering`
+                    final alertIdsToUpdate = orderItems
+                        .where((i) => i.item.amount > 0 && i.alertId != null)
+                        .map((i) => i.alertId!)
+                        .toList();
+
+                    // TODO: bad use of update many
+                    for (final alertId in alertIdsToUpdate) {
+                      await SmartDatabase.updateSingleAttr<FridgeAlert>(
+                          alertId, AlertStatus.delivering.toString(), "Status");
+                    }
+
+                    if (context.mounted) {
+                      InAppNotification.showSuccessOrFailure(
+                        context,
+                        isSuccess: success,
+                        failureMsg: "Unexpected Error during order creation",
+                        duration: Duration(seconds: 2),
+                      );
+
+                      // Go back to `Orders` Page
+                      if (success) Navigator.of(context).pop(true);
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      loader.hide(context);
+                      InAppNotification.showMessage(
+                        context,
+                        msg: "Unexpected error during items insertion",
+                        color: Colors.red,
+                        duration: Duration(seconds: 2),
+                      );
+                    }
                   }
                 },
                 child: Row(children: [
@@ -350,13 +408,14 @@ class _CreateNewOrderItemDialogState extends State<_CreateNewOrderItemDialog> {
     }
 
     final item = OrderItem(
+      originalId: 0, // no originalId
       name: name,
       amount: int.parse(amount),
       amountType: amountType,
     );
 
     // Add item to the list
-    widget.addItem(_OrderItemWithAlert(item, null));
+    widget.addItem(_OrderItemWithAlert(item, null, null));
 
     // Close popup
     Navigator.of(context).pop();

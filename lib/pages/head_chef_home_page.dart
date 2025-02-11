@@ -1,3 +1,5 @@
+import "dart:async" show Timer;
+
 import "package:flutter/material.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
@@ -21,14 +23,17 @@ class _HeadChefHomePageState extends State<HeadChefHomePage> {
   Fridge? fridge;
   List<FridgeAlert> alerts = [];
 
+  Timer? _timer;
+  final updateInterval = const Duration(seconds: 10);
+
   @override
   void initState() {
     super.initState();
     getFridgeDetails().then((_) {
       getAnyAlerts();
 
-
-      // TODO: set timer for get any alerts.
+      // After update every `interval`, check for new Alerts
+      _timer = Timer.periodic(updateInterval, (timer) => getAnyAlerts());
     });
   }
 
@@ -168,6 +173,7 @@ class _HeadChefHomePageState extends State<HeadChefHomePage> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     super.dispose();
   }
 }
