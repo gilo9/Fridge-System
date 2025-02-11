@@ -1,4 +1,5 @@
 import "dart:convert" show utf8;
+import "dart:io";
 
 import "package:crypto/crypto.dart" show sha256;
 import "package:flutter/material.dart";
@@ -20,11 +21,15 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
-  final TextEditingController emailController = TextEditingController(text:"driver@driver.com");
-  final TextEditingController passwordController = TextEditingController(text:"123456");
+  final TextEditingController emailController =
+      TextEditingController(text: "headchef@gmail.com");
+  final TextEditingController passwordController =
+      TextEditingController(text: "123456");
 
   Future<void> login(BuildContext context) async {
-    if (formKey.currentState!.validate()) {
+    if (!formKey.currentState!.validate()) return;
+
+    try {
       final email = emailController.text.trim();
       final password = passwordController.text;
 
@@ -78,6 +83,15 @@ class _LoginPageState extends State<LoginPage> {
             Navigator.of(context).pushNamed(Routes.driverDashboard);
           }
         }
+      }
+    } on SocketException catch (e) {
+      if (context.mounted) {
+        InAppNotification.showMessage(
+          context,
+          msg: "Database not connected",
+          color: Colors.red,
+          duration: Duration(seconds: 2),
+        );
       }
     }
   }

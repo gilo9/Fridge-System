@@ -2,6 +2,7 @@ import "dart:async" show Timer;
 
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:smart_fridge/helpers/dialog_helper.dart";
 
 import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/database/db_convert.dart";
@@ -350,26 +351,6 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
     }
   }
 
-  Future<void> _selectExpiresOn(BuildContext context) async {
-    final now = DateTime.now();
-    final prevDate = expiresOnController.text.isNotEmpty
-        ? DateHelper.strToDate(expiresOnController.text)
-        : null;
-
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      barrierColor: Colors.transparent,
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
-      initialDate: prevDate ?? now,
-      firstDate: now,
-      lastDate: DateTime(2100),
-    );
-
-    if (picked != null) {
-      setState(() => expiresOnController.text = DateHelper.dateToStr(picked));
-    }
-  }
-
   Future<void> _onSave(BuildContext context) async {
     final name = nameController.text.trim();
     final expiresOn = expiresOnController.text;
@@ -436,7 +417,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
               suffixIcon: Icon(Icons.calendar_today_rounded),
             ),
             readOnly: true,
-            onTap: () => _selectExpiresOn(context),
+            onTap: () => DialogHelper.selectDate(context, expiresOnController),
           ),
           Padding(
             padding: const EdgeInsets.only(left: 4),

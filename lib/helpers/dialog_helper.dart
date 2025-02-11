@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/theme.dart";
 
 class DialogHelper {
@@ -33,6 +34,33 @@ class DialogHelper {
 
     if (toLogout == true && context.mounted) {
       Navigator.of(context).pop();
+    }
+  }
+
+  static Future<void> selectDate(
+    BuildContext context,
+    TextEditingController controller, {
+    void Function(DateTime)? onSelected,
+    DateTime? minDate,
+    DateTime? maxDate,
+  }) async {
+    final now = DateTime.now();
+    final prevDate = controller.text.isNotEmpty
+        ? DateHelper.strToDate(controller.text)
+        : null;
+
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      barrierColor: Colors.transparent,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      initialDate: prevDate ?? now,
+      firstDate: minDate ?? now,
+      lastDate: maxDate ?? DateTime(2100),
+    );
+
+    if (picked != null) {
+      controller.text = DateHelper.dateToStr(picked);
+      onSelected?.call(picked);
     }
   }
 }

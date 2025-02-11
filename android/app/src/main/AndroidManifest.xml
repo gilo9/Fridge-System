@@ -5,6 +5,7 @@
     <application
         android:label="Smart Fridge R Us"
         android:name="${applicationName}"
+        android:screenOrientation="landscape"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

@@ -1,8 +1,11 @@
 import "package:flutter/material.dart";
+import "package:smart_fridge/custom_widgets/loader.dart";
 import "package:smart_fridge/database/db_convert.dart";
 
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/helpers/dialog_helper.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/storage/in_app_storage.dart";
 import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/models/fridge_item.dart";
@@ -15,43 +18,71 @@ class HealthSafetyPage extends StatefulWidget {
 }
 
 class _HealthSafetyPageState extends State<HealthSafetyPage> {
-  List<FridgeItem> items = [];
-  DateTime chosenDate = DateTime.now();
+  final today = DateTime.now();
+  final minDate = DateTime.now().subtract(Duration(days: 365 * 10));
 
-  void _reportGenerator(DateTime date) async {
-    final selectedDateStr = DbConvert.getStrDate(date);
-    final items = await SmartDatabase.getData<FridgeItem>({
-      // FridgeItem.fridgeId
-      "FridgeId": DbWhereStmt(
-        condition: DatabaseWhereConditionEnum.and,
-        action: DatabaseWhereActionEnum.equals,
-        target: InAppStorage.fridgeId,
-      ),
-      // FridgeItem.expiredOn
-      "ExpiredOn": DbWhereStmt(
-        condition: DatabaseWhereConditionEnum.and,
-        action: DatabaseWhereActionEnum.moreOrEqual,
-        target: selectedDateStr,
-      ),
-    });
+  final TextEditingController startDateController = TextEditingController();
+  final TextEditingController endDateController =
+      TextEditingController(text: DateHelper.dateToStr(DateTime.now()));
 
-    if (context.mounted) {
-      setState(() => this.items = items);
-      print(items);
+  bool isLoading = false;
+  List<FridgeItem> historyItems = [];
+
+  void _getItems(BuildContext context) async {
+    final startDateStr = startDateController.text;
+    final endDateStr = endDateController.text;
+    if (startDateStr.isEmpty || endDateStr.isEmpty) {
+      InAppNotification.showMessage(context,
+          msg: "Selected Start & End dates", color: Colors.yellow);
+      return;
     }
-  }
 
-  Future<void> _chooseDate(BuildContext context) async {
-    final DateTime? chosen = await showDatePicker(
-      context: context,
-      initialDate: chosenDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2101),
-    );
+    final startDate = DateHelper.strToDate(startDateStr);
+    final endDate = DateHelper.strToDate(endDateStr);
+    if (startDate.isAfter(endDate)) {
+      InAppNotification.showMessage(context,
+          msg: "Start Date cannot be before End Date", color: Colors.yellow);
+      return;
+    }
 
-    if (chosen != null && chosenDate != chosen) {
-      setState(() => chosenDate = chosen);
-      _reportGenerator(chosenDate);
+    Loader loader = Loader();
+    loader.show(context);
+    try {
+      // Get only expired non-empty food
+      final items = await SmartDatabase.getData<FridgeItem>({
+        // FridgeItem.fridgeId
+        "FridgeId": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.equals,
+          target: InAppStorage.fridgeId,
+        ),
+        // FridgeItem.expiredOn
+        "ExpiredOn": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.lessOrEqual,
+          target: DbConvert.getStrDate(endDate),
+        ),
+        // FridgeItem.insertedOn
+        "InsertedOn": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.moreOrEqual,
+          target: DbConvert.getStrDate(startDate),
+        ),
+        // FridgeItem.amount
+        "Amount": DbWhereStmt(
+          condition: DatabaseWhereConditionEnum.and,
+          action: DatabaseWhereActionEnum.more,
+          target: 0,
+        ),
+      });
+
+      setState(() => historyItems = items);
+    } catch (e) {
+      // In case of error - unset items
+      historyItems = [];
+    } finally {
+      // Finish loading
+      if (context.mounted) loader.hide(context);
     }
   }
 
@@ -65,9 +96,9 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
           children: [
             SizedBox(height: 10),
             Text(item.name),
-            Text("Expiring on: ${DateHelper.dateToStr(item.expiredOn)}"),
+            Text("Expired on: ${DateHelper.dateToStr(item.expiredOn)}"),
             Text("Inserted on: ${DateHelper.dateToStr(item.insertedOn)}"),
-            Text("Amount : ${item.amount} ${item.amountType}"),
+            Text("Amount Expired: ${item.amount} ${item.amountType}"),
           ],
         ),
       ),
@@ -82,24 +113,67 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
           children: <Widget>[
-            ElevatedButton(
-              onPressed: () => _chooseDate(context),
-              child: Text("Select Start Date"),
-            ),
-            Padding(padding: const EdgeInsets.only(left: 50, right: 50)),
-            SizedBox(
-              height: 600,
-              child: SingleChildScrollView(
-                  child: Column(
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
                 children: [
-                  for (final item in items) _getItemCard(item),
-                  if (items.isEmpty) Text("No Items")
+                  SizedBox(height: 10),
+                  TextField(
+                    controller: startDateController,
+                    decoration: InputDecoration(
+                      labelText: "Start Date",
+                      suffixIcon: Icon(Icons.calendar_today_rounded),
+                    ),
+                    readOnly: true,
+                    onTap: () => DialogHelper.selectDate(
+                      context,
+                      startDateController,
+                      minDate: minDate,
+                      maxDate: today,
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  TextField(
+                    controller: endDateController,
+                    decoration: InputDecoration(
+                      labelText: "End Date",
+                      suffixIcon: Icon(Icons.calendar_today_rounded),
+                    ),
+                    readOnly: true,
+                    onTap: () => DialogHelper.selectDate(
+                      context,
+                      endDateController,
+                      minDate: minDate,
+                      maxDate: today,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: ElevatedButton(
+                      onPressed: () => _getItems(context),
+                      child: Text("Search"),
+                    ),
+                  ),
                 ],
-              )),
-            )
+              ),
+            ),
+            SingleChildScrollView(
+                child: Column(
+              children: [
+                for (final item in historyItems) _getItemCard(item),
+                if (historyItems.isEmpty) Text("No Items")
+              ],
+            ))
           ],
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    startDateController.dispose();
+    endDateController.dispose();
+    super.dispose();
   }
 }

@@ -5,8 +5,8 @@ import "package:flutter/services.dart";
 import "package:smart_fridge/custom_widgets/loader.dart";
 import "package:smart_fridge/database/smart_database.dart";
 
-import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
+import "package:smart_fridge/helpers/dialog_helper.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/models/order_item.dart";
@@ -186,27 +186,6 @@ class _DeliveryOrderItemWidget extends StatefulWidget {
 class _DeliveryOrderItemWidgetState extends State<_DeliveryOrderItemWidget> {
   final TextEditingController expiresOnController = TextEditingController();
 
-  Future<void> _selectExpiresOn(BuildContext context) async {
-    final now = DateTime.now();
-    final prevDate = expiresOnController.text.isNotEmpty
-        ? DateHelper.strToDate(expiresOnController.text)
-        : null;
-
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      barrierColor: Colors.transparent,
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
-      initialDate: prevDate ?? now,
-      firstDate: now,
-      lastDate: DateTime(2100),
-    );
-
-    if (picked != null) {
-      expiresOnController.text = DateHelper.dateToStr(picked);
-      widget.orderItem.expiresOn = picked;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -292,7 +271,12 @@ class _DeliveryOrderItemWidgetState extends State<_DeliveryOrderItemWidget> {
                           suffixIcon: Icon(Icons.calendar_today_rounded),
                         ),
                         readOnly: true,
-                        onTap: () => _selectExpiresOn(context),
+                        onTap: () => DialogHelper.selectDate(
+                          context,
+                          expiresOnController,
+                          onSelected: (selectedDate) =>
+                              widget.orderItem.expiresOn = selectedDate,
+                        ),
                       ),
                     ),
                   ),
