@@ -8,7 +8,7 @@ import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/user.dart";
 
@@ -22,7 +22,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
   final TextEditingController emailController =
-      TextEditingController(text: "headchef@gmail.com");
+      TextEditingController(text: "driver@driver.com");
   final TextEditingController passwordController =
       TextEditingController(text: "123456");
 
@@ -55,8 +55,8 @@ class _LoginPageState extends State<LoginPage> {
       User? user;
       if (users.isNotEmpty) {
         user = users.first;
-        InAppStorage.userId = user.id;
-        InAppStorage.fridgeId = user.fridgeId;
+        CacheStorage.userId = user.id;
+        CacheStorage.fridgeId = user.fridgeId;
       }
 
       if (context.mounted) {
@@ -77,12 +77,15 @@ class _LoginPageState extends State<LoginPage> {
           // Chef goes to `Fridge Items Page`
           // Driver goes to `Driver Dashboard Page`
           if (user.role == UserRole.headChef) {
-            Navigator.of(context).pushNamed(Routes.headChefHome);
+            await Navigator.of(context).pushNamed(Routes.headChefHome);
           } else if (user.role == UserRole.chef) {
-            Navigator.of(context).pushNamed(Routes.fridgeItems);
+            await Navigator.of(context).pushNamed(Routes.fridgeItems);
           } else if (user.role == UserRole.driver) {
-            Navigator.of(context).pushNamed(Routes.driverDashboard);
+            await Navigator.of(context).pushNamed(Routes.driverDashboard);
           }
+
+          // After we come back to login page - reset cache storage
+          CacheStorage.reset();
         }
       }
     } on SocketException catch (e) {

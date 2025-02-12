@@ -7,12 +7,14 @@ class FridgeAccessCode extends BaseDbModel {
   FridgeAccessCode({
     required super.id,
     required this.fridgeId,
+    required this.orderId,
     required this.accessCode,
     required this.validUntil,
     required this.driverId,
   });
 
   final int fridgeId;
+  final int orderId;
   final String accessCode;
   final DateTime validUntil;
   final int driverId;
@@ -21,6 +23,7 @@ class FridgeAccessCode extends BaseDbModel {
   factory FridgeAccessCode.fromDb(ResultSetRow row) => FridgeAccessCode(
         id: DbConvert.getInt(row, "Id"),
         fridgeId: DbConvert.getInt(row, "FridgeId"),
+        orderId: DbConvert.getInt(row, "OrderId"),
         accessCode: DbConvert.getStr(row, "AccessCode"),
         validUntil: DbConvert.getDate(row, "ValidUntil"),
         driverId: DbConvert.getInt(row, "DriverId"),
@@ -30,6 +33,7 @@ class FridgeAccessCode extends BaseDbModel {
   Map<String, dynamic> getDbValues() => {
         "Id": id,
         "FridgeId": fridgeId,
+        "OrderId": orderId,
         "AccessCode": accessCode,
         "ValidUntil": DbConvert.getStrDateTime(validUntil),
         "DriverId": driverId,

@@ -1,8 +1,12 @@
-abstract class InAppStorage {
+abstract class CacheStorage {
   // TODO: Unset values during logout
 
   static int? fridgeId;
   static int? userId;
+
+  // Not very useful for now..
+  static Map<int, String> driverCacheCodes = {};
+
   // Other local data like logged user could also be stored here
 
   // Preferences
@@ -11,6 +15,7 @@ abstract class InAppStorage {
   static void reset() {
     fridgeId = null;
     userId = null;
+    driverCacheCodes.clear();
     colorBlindMode = false;
   }
 }

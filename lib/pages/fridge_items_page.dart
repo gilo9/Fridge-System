@@ -8,7 +8,7 @@ import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/database/db_convert.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/helpers/date_helper.dart";
@@ -51,7 +51,7 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
         "FridgeId": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
-          target: InAppStorage.fridgeId,
+          target: CacheStorage.fridgeId,
         ),
         // FridgeItem.expiredOn
         "ExpiredOn": DbWhereStmt(
@@ -67,7 +67,7 @@ class _FridgeItemsPageState extends State<FridgeItemsPage> {
         "FridgeId": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
-          target: InAppStorage.fridgeId,
+          target: CacheStorage.fridgeId,
         ),
         // FridgeAlert.status
         "Status": DbWhereStmt(
@@ -206,7 +206,7 @@ class _FridgeItemWidgetState extends State<_FridgeItemWidget> {
       // Amount reaches threshold value - create Alert
       final newAlert = FridgeAlert(
         id: 0, // New alert
-        fridgeId: InAppStorage.fridgeId!,
+        fridgeId: CacheStorage.fridgeId!,
         fridgeItemId: item.id,
         status: AlertStatus.active,
       );
@@ -375,7 +375,7 @@ class _CreateNewItemDialogState extends State<_CreateNewItemDialog> {
 
     final item = FridgeItem(
       id: isUpdate ? widget.selectedItem!.id : 0,
-      fridgeId: InAppStorage.fridgeId!,
+      fridgeId: CacheStorage.fridgeId!,
       name: name,
       expiredOn: DateHelper.strToDate(expiresOn),
       insertedOn: isUpdate ? widget.selectedItem!.insertedOn : DateTime.now(),

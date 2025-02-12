@@ -7,7 +7,7 @@ import "package:smart_fridge/helpers/dialog_helper.dart";
 import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/routes.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/theme.dart";
 
 class HeadChefHomePage extends StatefulWidget {
@@ -47,7 +47,7 @@ class _HeadChefHomePageState extends State<HeadChefHomePage> {
         "Id": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
-          target: InAppStorage.fridgeId!,
+          target: CacheStorage.fridgeId!,
         ),
       });
 

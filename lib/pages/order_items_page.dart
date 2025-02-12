@@ -9,7 +9,7 @@ import "package:smart_fridge/models/order_item.dart";
 import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/fridge_item.dart";
@@ -53,7 +53,7 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
         "FridgeId": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
-          target: InAppStorage.fridgeId,
+          target: CacheStorage.fridgeId,
         ),
       });
 
@@ -63,7 +63,7 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
         "FridgeId": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
-          target: InAppStorage.fridgeId,
+          target: CacheStorage.fridgeId,
         ),
         // FridgeAlert.status
         "Status": DbWhereStmt(
@@ -199,7 +199,7 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
                     final itemListStr = jsonEncode(orderItemsList);
                     final newOrder = Order(
                       id: 0,
-                      fridgeId: InAppStorage.fridgeId!,
+                      fridgeId: CacheStorage.fridgeId!,
                       itemList: itemListStr,
                       orderDate: DateTime.now(),
                       deliveredDate: null,

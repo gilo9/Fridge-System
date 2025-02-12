@@ -4,7 +4,7 @@ import "package:flutter/services.dart" show SystemNavigator;
 import "package:smart_fridge/database/db_configs.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/routes.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/theme.dart";
 
 void main() {
@@ -39,7 +39,7 @@ class Application extends StatelessWidget {
     return MaterialApp(
         initialRoute: Routes.login,
         routes: Routes.appRoutes,
-        theme: InAppStorage.colorBlindMode
+        theme: CacheStorage.colorBlindMode
             ? AppTheme.colourBlindTheme
             : AppTheme.theme);
   }

@@ -1,9 +1,11 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
-import "package:flutter_secure_storage/flutter_secure_storage.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/models/fridge_access_code.dart";
 
 import "package:smart_fridge/routes.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/order.dart";
 
@@ -21,7 +23,6 @@ class _VerificationPageState extends State<VerificationPage> {
   final List<TextEditingController> controllers =
       List.generate(4, (index) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(4, (index) => FocusNode());
-  final secureStorage = FlutterSecureStorage();
   String inputText = "";
 
   @override
@@ -69,9 +70,36 @@ class _VerificationPageState extends State<VerificationPage> {
   }
 
   Future<String?> getCode(BuildContext context) async {
-    final code = await secureStorage.read(key: "code:${InAppStorage.userId}");
+    final accessCodes = await SmartDatabase.getData<FridgeAccessCode>({
+      // FridgeAccessCode.orderId
+      "OrderId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: order.id,
+      ),
+      // FridgeAccessCode.fridgeId
+      "FridgeId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: order.fridgeId,
+      ),
+      // FridgeAccessCode.driverId
+      "DriverId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: CacheStorage.userId!,
+      ),
+    });
+
+    final code = accessCodes.firstOrNull;
+    // Code not found
     if (code == null) return null;
-    return code.split(",")[0].split(":")[1].trim();
+
+    // Code not valid anymore
+    if (code.validUntil.isBefore(DateTime.now())) return null;
+
+    // Valid code
+    return code.accessCode;
   }
 
   void _updateInput() {

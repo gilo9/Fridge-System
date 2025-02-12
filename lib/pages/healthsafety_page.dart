@@ -7,7 +7,7 @@ import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/helpers/dialog_helper.dart";
 import "package:smart_fridge/helpers/file_helper.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 
@@ -55,7 +55,7 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
         "FridgeId": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
-          target: InAppStorage.fridgeId,
+          target: CacheStorage.fridgeId,
         ),
         // FridgeItem.expiredOn
         "ExpiredOn": DbWhereStmt(

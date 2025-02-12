@@ -106,10 +106,12 @@ abstract class SmartDatabase {
           CREATE TABLE FridgeAccessCodes (
             Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
             FridgeId INT NOT NULL,
+            OrderId INT NOT NULL,
             AccessCode CHAR(4) NOT NULL,
             ValidUntil DATETIME NOT NULL,
             DriverId INT NULL,
             FOREIGN KEY (FridgeId) REFERENCES Fridges(Id) ON DELETE CASCADE,
+            FOREIGN KEY (OrderId) REFERENCES Orders(Id) ON DELETE CASCADE,
             FOREIGN KEY (DriverId) REFERENCES Users(Id) ON DELETE CASCADE
           );
         """);

@@ -7,7 +7,7 @@ import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/helpers/file_helper.dart";
 import "package:smart_fridge/models/order_item.dart";
 import "package:smart_fridge/routes.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/helpers/date_helper.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/theme.dart";
@@ -37,7 +37,7 @@ class _OrdersPageState extends State<OrdersPage> {
         "FridgeId": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
-          target: InAppStorage.fridgeId,
+          target: CacheStorage.fridgeId,
         ),
       });
 

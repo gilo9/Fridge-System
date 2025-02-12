@@ -1,5 +1,5 @@
 import "package:flutter/material.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/theme.dart";
 
 class AccessibilityPage extends StatefulWidget {
@@ -10,12 +10,12 @@ class AccessibilityPage extends StatefulWidget {
 }
 
 class _AccessibilityPageState extends State<AccessibilityPage> {
-  bool isColorBlindMode = InAppStorage.colorBlindMode;
+  bool isColorBlindMode = CacheStorage.colorBlindMode;
 
   void toggleColorBlindMode(bool value) {
     setState(() {
       isColorBlindMode = value;
-      InAppStorage.colorBlindMode = value;
+      CacheStorage.colorBlindMode = value;
     });
   }
 
