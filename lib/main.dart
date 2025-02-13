@@ -4,6 +4,7 @@ import "package:flutter/services.dart" show SystemNavigator;
 import "package:smart_fridge/database/db_configs.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/theme.dart";
 
 void main() {
@@ -23,7 +24,7 @@ void main() {
     return;
   }
 
-  // Set the databae ip config
+  // Set the database ip config
   SmartDatabase.configs = DbConfigs(databaseIp: dbIp);
 
   // All good - run application
@@ -36,9 +37,10 @@ class Application extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      initialRoute: Routes.login,
-      routes: Routes.appRoutes,
-      theme: AppTheme.theme,
-    );
+        initialRoute: Routes.login,
+        routes: Routes.appRoutes,
+        theme: CacheStorage.colorBlindMode
+            ? AppTheme.colourBlindTheme
+            : AppTheme.theme);
   }
 }

@@ -1,14 +1,13 @@
-import "dart:math" show Random;
-import "dart:convert";
-
-import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
-import "package:flutter_secure_storage/flutter_secure_storage.dart";
+import "package:flutter/services.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/models/fridge_access_code.dart";
 
 import "package:smart_fridge/routes.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
-
-import "../notifications/in_app_notification.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/models/order.dart";
 
 class VerificationPage extends StatefulWidget {
   const VerificationPage({super.key});
@@ -18,11 +17,12 @@ class VerificationPage extends StatefulWidget {
 }
 
 class _VerificationPageState extends State<VerificationPage> {
+  // Get `Order` from route arguments
+  late final order = ModalRoute.of(context)?.settings.arguments as Order;
+
   final List<TextEditingController> controllers =
       List.generate(4, (index) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(4, (index) => FocusNode());
-  final secureStorage = FlutterSecureStorage();
-  String _token = "";
   String inputText = "";
 
   @override
@@ -50,12 +50,56 @@ class _VerificationPageState extends State<VerificationPage> {
     }
   }
 
-  void handlePaste() {}
+  Future<void> handlePaste(BuildContext context) async {
+    ClipboardData? code = await Clipboard.getData(Clipboard.kTextPlain);
 
-  Future<String?> getCode() async {
-    final code = await secureStorage.read(key: "code:${InAppStorage.userId}");
-    await secureStorage.delete(key: "code:${InAppStorage.userId}");
-    return code;
+    if (code?.text?.length == 4) {
+      for (int i = 0; i < 4; i++) {
+        controllers[i].text = code!.text![i];
+      }
+    } else {
+      if (context.mounted) {
+        InAppNotification.showMessage(
+          context,
+          msg: "Invalid clipboard data format",
+          color: Colors.red,
+          duration: Duration(seconds: 2),
+        );
+      }
+    }
+  }
+
+  Future<String?> getCode(BuildContext context) async {
+    final accessCodes = await SmartDatabase.getData<FridgeAccessCode>({
+      // FridgeAccessCode.orderId
+      "OrderId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: order.id,
+      ),
+      // FridgeAccessCode.fridgeId
+      "FridgeId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: order.fridgeId,
+      ),
+      // FridgeAccessCode.driverId
+      "DriverId": DbWhereStmt(
+        condition: DatabaseWhereConditionEnum.and,
+        action: DatabaseWhereActionEnum.equals,
+        target: CacheStorage.userId!,
+      ),
+    });
+
+    final code = accessCodes.firstOrNull;
+    // Code not found
+    if (code == null) return null;
+
+    // Code not valid anymore
+    if (code.validUntil.isBefore(DateTime.now())) return null;
+
+    // Valid code
+    return code.accessCode;
   }
 
   void _updateInput() {
@@ -63,30 +107,6 @@ class _VerificationPageState extends State<VerificationPage> {
     setState(() {
       inputText = input;
     });
-  }
-
-  void _tokenGenerator() {
-    setState(() {
-      _token = _jwtCreator(
-          inputText, DateTime.now().add(const Duration(minutes: 10)));
-    });
-  }
-
-  String _jwtCreator(final String userId, final DateTime expiryDate) {
-    final jwt = {
-      "userId": userId,
-      "expiresAt": expiryDate.toIso8601String(),
-    };
-
-    final jwtJson = jsonEncode(jwt);
-    final jwtBytes = utf8.encode(jwtJson);
-    final hash = sha256.convert(jwtBytes).toString();
-    final fridgeId = InAppStorage.fridgeId;
-    // Generate a random OTP (6-digit)
-    final chunk = Random.secure().nextInt(hash.length);
-    final otp = hash.substring(chunk - 4, chunk);
-
-    return otp;
   }
 
   Container roundedRectangle(int index) {
@@ -133,24 +153,31 @@ class _VerificationPageState extends State<VerificationPage> {
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (int i = 0; i < 4; i++) roundedRectangle(i),
             ]),
-            ElevatedButton(
-              onPressed: () async {
-                final success = inputText == await getCode();
-                if (!context.mounted) return;
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              ElevatedButton(
+                onPressed: () async => await handlePaste(context),
+                child: const Text("Paste Code"),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final success = inputText == await getCode(context);
+                  if (!context.mounted) return;
 
-                if (success) {
-                  Navigator.of(context).pushNamed(Routes.fridgeItems);
-                } else {
-                  InAppNotification.showMessage(
-                    context,
-                    msg: "Invalid Code\nPlease try again",
-                    color: Colors.red,
-                    duration: Duration(seconds: 2),
-                  );
-                }
-              },
-              child: const Text("Open Fridge"),
-            ),
+                  if (success) {
+                    Navigator.of(context)
+                        .pushNamed(Routes.deliveryItems, arguments: order);
+                  } else {
+                    InAppNotification.showMessage(
+                      context,
+                      msg: "Invalid Code",
+                      color: Colors.red,
+                      duration: Duration(seconds: 2),
+                    );
+                  }
+                },
+                child: const Text("Open Fridge"),
+              ),
+            ]),
           ],
         ),
       ),

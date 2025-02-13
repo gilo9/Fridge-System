@@ -1,4 +1,5 @@
 import "dart:convert" show utf8;
+import "dart:io";
 
 import "package:crypto/crypto.dart" show sha256;
 import "package:flutter/material.dart";
@@ -7,7 +8,7 @@ import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/user.dart";
 
@@ -20,15 +21,19 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
-  final TextEditingController emailController = TextEditingController(text: "headchef@gmail.com");
-  final TextEditingController passwordController = TextEditingController(text: "123456");
+  final TextEditingController emailController =
+      TextEditingController(text: "driver@driver.com");
+  final TextEditingController passwordController =
+      TextEditingController(text: "123456");
 
   Future<void> login(BuildContext context) async {
-    if (formKey.currentState!.validate()) {
+    if (!formKey.currentState!.validate()) return;
+
+    try {
       final email = emailController.text.trim();
       final password = passwordController.text;
 
-      //sha256 hashing
+      // Hashing `sha256`
       final passwordHash = sha256.convert(utf8.encode(password)).toString();
 
       final users = await SmartDatabase.getData<User>({
@@ -37,6 +42,7 @@ class _LoginPageState extends State<LoginPage> {
           condition: DatabaseWhereConditionEnum.and,
           action: DatabaseWhereActionEnum.equals,
           target: email,
+          isCaseSensitive: true, // Check case-sensitive
         ),
         // User.passwordHash
         "PasswordHash": DbWhereStmt(
@@ -49,8 +55,8 @@ class _LoginPageState extends State<LoginPage> {
       User? user;
       if (users.isNotEmpty) {
         user = users.first;
-        InAppStorage.userId = user.id;
-        InAppStorage.fridgeId = user.fridgeId;
+        CacheStorage.userId = user.id;
+        CacheStorage.fridgeId = user.fridgeId;
       }
 
       if (context.mounted) {
@@ -71,13 +77,25 @@ class _LoginPageState extends State<LoginPage> {
           // Chef goes to `Fridge Items Page`
           // Driver goes to `Driver Dashboard Page`
           if (user.role == UserRole.headChef) {
-            Navigator.of(context).pushNamed(Routes.headChefHome);
+            await Navigator.of(context).pushNamed(Routes.headChefHome);
           } else if (user.role == UserRole.chef) {
-            Navigator.of(context).pushNamed(Routes.fridgeItems);
+            await Navigator.of(context).pushNamed(Routes.fridgeItems);
           } else if (user.role == UserRole.driver) {
-            Navigator.of(context).pushNamed(Routes.driverDashboard);
+            await Navigator.of(context).pushNamed(Routes.driverDashboard);
           }
+
+          // After we come back to login page - reset cache storage
+          CacheStorage.reset();
         }
+      }
+    } on SocketException catch (e) {
+      if (context.mounted) {
+        InAppNotification.showMessage(
+          context,
+          msg: "Database not connected",
+          color: Colors.red,
+          duration: Duration(seconds: 2),
+        );
       }
     }
   }

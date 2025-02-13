@@ -49,6 +49,55 @@ abstract class AppTheme {
     dialogTheme: DialogTheme(backgroundColor: Colors.white),
   );
 
+  // Colour blind theme (RGB)
+  static final colourBlindTheme = ThemeData(
+    useMaterial3: true,
+    // Default background color - White
+    scaffoldBackgroundColor: Colors.white,
+    // Style the appbar to follow the provided designs
+    appBarTheme: AppBarTheme(
+      shadowColor: Colors.white,
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      centerTitle: true,
+      titleTextStyle: TextStyle(
+        fontWeight: FontWeight.bold,
+        color: Colors.blue.shade700,
+        fontSize: 24,
+      ),
+    ),
+    // Update TextFields to follow the provided designs
+    inputDecorationTheme: InputDecorationTheme(
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.blue.shade700),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.blue.shade700, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.blue),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: Colors.blue, width: 2),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      labelStyle: TextStyle(color: Colors.black),
+    ),
+    // Improve default `selection` colour to follow overall style
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: Colors.blue.shade400,
+      selectionColor: Colors.blue.shade200,
+      selectionHandleColor: Colors.blue.shade800,
+    ),
+    // Use `primary` elevated button style by default
+    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonStyle["colorBlind"]),
+    // Use White color as default background
+    dialogTheme: DialogTheme(backgroundColor: Colors.white),
+  );
+
   // Button style options
   // `primary` - greene button with white text
   // `secondary` - white button with green text (and green border)
@@ -91,4 +140,8 @@ abstract class AppTheme {
                 .createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
         child: Icon(icon, size: size, color: iconColor),
       );
+
+
 }
+
+

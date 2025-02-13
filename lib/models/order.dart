@@ -10,6 +10,7 @@ class Order extends BaseDbModel {
     required this.fridgeId,
     required this.itemList,
     required this.orderDate,
+    required this.deliveredDate,
     required this.driverId,
     required this.status,
   });
@@ -17,7 +18,8 @@ class Order extends BaseDbModel {
   final int fridgeId;
   final String itemList;
   final DateTime orderDate;
-  final int? driverId;  // Set to driver's id when order becomes assigned
+  final DateTime? deliveredDate;
+  final int? driverId; // Set to driver's id when order becomes assigned
   final OrderStatus status;
 
   @override
@@ -26,6 +28,7 @@ class Order extends BaseDbModel {
         fridgeId: DbConvert.getInt(row, "FridgeId"),
         itemList: DbConvert.getStr(row, "ItemList"),
         orderDate: DbConvert.getDate(row, "OrderDate"),
+        deliveredDate: DbConvert.getNullableDate(row, "DeliveredDate"),
         driverId: DbConvert.getNullableInt(row, "DriverId"),
         status: OrderStatus.fromStr(DbConvert.getStr(row, "Status")),
       );
@@ -35,7 +38,8 @@ class Order extends BaseDbModel {
         "Id": id,
         "FridgeId": fridgeId,
         "ItemList": itemList,
-        "OrderDate": DateFormat("yyyy-MM-dd").format(orderDate),
+        "OrderDate": DbConvert.getStrDate(orderDate),
+        "DeliveredDate": DbConvert.getStrNullableDate(deliveredDate),
         "DriverId": driverId,
         "Status": status.toString(),
       };

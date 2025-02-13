@@ -1,0 +1,54 @@
+import "package:flutter/material.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
+import "package:smart_fridge/theme.dart";
+
+class AccessibilityPage extends StatefulWidget {
+  const AccessibilityPage({super.key});
+
+  @override
+  _AccessibilityPageState createState() => _AccessibilityPageState();
+}
+
+class _AccessibilityPageState extends State<AccessibilityPage> {
+  bool isColorBlindMode = CacheStorage.colorBlindMode;
+
+  void toggleColorBlindMode(bool value) {
+    setState(() {
+      isColorBlindMode = value;
+      CacheStorage.colorBlindMode = value;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Accessibility Settings")),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AppTheme.getGradientIcon(Icons.visibility),
+              const SizedBox(height: 20),
+              ListTile(
+                title: const Text("Color Blind Mode"),
+                trailing: Switch(
+                  value: isColorBlindMode,
+                  onChanged: toggleColorBlindMode,
+                  activeColor: Colors.green,
+                ),
+              ),
+              const SizedBox(height: 30),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                style: AppTheme.buttonStyle["secondary"],
+                child: const Text("Back"),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

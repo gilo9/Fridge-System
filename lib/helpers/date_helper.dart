@@ -1,6 +1,6 @@
 import "package:intl/intl.dart" show DateFormat;
 
-abstract class DatetimeHelper {
+abstract class DateHelper {
   static final _format = DateFormat("dd/MM/yyyy");
 
   static DateTime strToDate(String str) => _format.parse(str);

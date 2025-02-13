@@ -32,16 +32,19 @@ dependencies:
     sdk: flutter
 
   #Secure storage
-  flutter_secure_storage: ^9.0.0
 
   # Basic encryption
   crypto: ^3.0.6
 
-  # Qr package
-  qr_flutter: ^4.1.0
+  # Database connection
   mysql_client: ^0.0.27
+  
+  # Date formatter
   intl: ^0.20.2
+
+  # Path & permissions for file downloads
   path_provider: ^2.1.5
+  permission_handler: ^11.3.1
 
 dev_dependencies:
   flutter_test:

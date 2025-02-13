@@ -1,9 +1,18 @@
 class DbWhereStmt {
-  const DbWhereStmt(
-      {required this.condition, required this.action, required this.target});
-  final DatabaseWhereConditionEnum condition; // Ignored in the first statement
-  final DatabaseWhereActionEnum action;   // If action is `inListInt` but target is not List<int> errors to be expected
+  const DbWhereStmt({
+    required this.condition,
+    required this.action,
+    required this.target,
+    this.isCaseSensitive = false,
+  });
+
+  // Ignored in the first statement
+  final DatabaseWhereConditionEnum condition;
+  // If action is `inListInt` but target is not List<int> errors to be expected
+  final DatabaseWhereActionEnum action;
   final dynamic target;
+  // Ignored for `inListInt` action
+  final bool isCaseSensitive;
 }
 
 enum DatabaseWhereConditionEnum {
