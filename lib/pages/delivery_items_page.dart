@@ -39,6 +39,7 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
 
   int remainingTimeSecs = 0;
 
+  bool inExitDialog = false;
   Timer? _timer;
 
   void _updateRemainingTime(BuildContext context) {
@@ -49,6 +50,7 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
     });
 
     if (remainingTimeSecs <= 0) {
+      inExitDialog = true;
       // Access Token time expired
       showDialog<bool>(
         context: context,
@@ -73,10 +75,8 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
         if (context.mounted) {
           Navigator.of(context).pop();
         }
+        inExitDialog = false;
       });
-
-      // Stop timer
-      _timer?.cancel();
     }
   }
 
@@ -94,7 +94,7 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
 
     // Update timer every 1 sec
     _timer = Timer.periodic(Duration(seconds: 1), (timer) {
-      _updateRemainingTime(context);
+      if (!inExitDialog) _updateRemainingTime(context);
     });
   }
 
