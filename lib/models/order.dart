@@ -1,4 +1,3 @@
-import "package:intl/intl.dart";
 import "package:mysql_client/mysql_client.dart";
 
 import "package:smart_fridge/database/db_convert.dart";
@@ -9,6 +8,7 @@ class Order extends BaseDbModel {
     required super.id,
     required this.fridgeId,
     required this.itemList,
+    required this.deliveredItemList,
     required this.orderDate,
     required this.deliveredDate,
     required this.driverId,
@@ -16,7 +16,11 @@ class Order extends BaseDbModel {
   });
 
   final int fridgeId;
+
+  // ItemList & DeliveredItemList is using `jsonEncode` list of OrderItems
   final String itemList;
+  final String deliveredItemList;
+
   final DateTime orderDate;
   final DateTime? deliveredDate;
   final int? driverId; // Set to driver's id when order becomes assigned
@@ -27,6 +31,7 @@ class Order extends BaseDbModel {
         id: DbConvert.getInt(row, "Id"),
         fridgeId: DbConvert.getInt(row, "FridgeId"),
         itemList: DbConvert.getStr(row, "ItemList"),
+        deliveredItemList: DbConvert.getStr(row, "DeliveredItemList"),
         orderDate: DbConvert.getDate(row, "OrderDate"),
         deliveredDate: DbConvert.getNullableDate(row, "DeliveredDate"),
         driverId: DbConvert.getNullableInt(row, "DriverId"),
@@ -38,6 +43,7 @@ class Order extends BaseDbModel {
         "Id": id,
         "FridgeId": fridgeId,
         "ItemList": itemList,
+        "DeliveredItemList": itemList,
         "OrderDate": DbConvert.getStrDate(orderDate),
         "DeliveredDate": DbConvert.getStrNullableDate(deliveredDate),
         "DriverId": driverId,

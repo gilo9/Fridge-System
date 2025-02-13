@@ -26,7 +26,6 @@ sudo docker start dbcon
 ## Remove image
 # sudo docker rmi mysql
 
-
 ### To Directly connect to the dababase:
 # sudo docker exec -it dbcon mysql -u root -p
 # * it will required password from creation step ("root" in this example case)

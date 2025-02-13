@@ -169,10 +169,13 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
                             children: [
                               ElevatedButton(
                                 onPressed: () {
-                                  final fileContent = historyItems
+                                  final expiredItemsListStr = historyItems
                                       .map((o) =>
-                                          "${o.name} ${o.amount} ${o.amountType}")
+                                          "${o.name} ${o.amount} ${o.amountType} on ${DateHelper.dateToStr(o.expiredOn)}")
                                       .join("\n");
+
+                                  final fileContent =
+                                      "Expired Items:\n$expiredItemsListStr";
 
                                   FileHelper.dowloadFile(
                                     context,

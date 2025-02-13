@@ -14,10 +14,10 @@ class HeadChefHomePage extends StatefulWidget {
   const HeadChefHomePage({super.key});
 
   @override
-  _HeadChefHomePageState createState() => _HeadChefHomePageState();
+  HeadChefHomePageState createState() => HeadChefHomePageState();
 }
 
-class _HeadChefHomePageState extends State<HeadChefHomePage> {
+class HeadChefHomePageState extends State<HeadChefHomePage> {
   bool isLoading = false;
 
   Fridge? fridge;
@@ -118,6 +118,8 @@ class _HeadChefHomePageState extends State<HeadChefHomePage> {
                           onPressed: () {
                             Navigator.of(context).pushNamed(Routes.fridgeItems);
                           },
+                          style: ElevatedButton.styleFrom(
+                              fixedSize: Size(200, 60)),
                           child: Text("Fridge Items"),
                         ),
                         SizedBox(height: 30),
@@ -128,11 +130,19 @@ class _HeadChefHomePageState extends State<HeadChefHomePage> {
                               onPressed: () {
                                 Navigator.of(context).pushNamed(Routes.orders);
                               },
+                              style: ElevatedButton.styleFrom(
+                                fixedSize: Size(200, 60),
+                                side: alerts.isNotEmpty
+                                    ? BorderSide(
+                                        color: Colors.redAccent.withAlpha(128),
+                                        width: 3)
+                                    : null,
+                              ),
                               child: Text("Orders & History"),
                             ),
                             if (alerts.isNotEmpty)
                               Positioned(
-                                right: 4,
+                                right: 8,
                                 top: 4,
                                 child: Container(
                                   width: 24,
@@ -160,6 +170,8 @@ class _HeadChefHomePageState extends State<HeadChefHomePage> {
                             Navigator.of(context)
                                 .pushNamed(Routes.healthSafefy);
                           },
+                          style: ElevatedButton.styleFrom(
+                              fixedSize: Size(200, 60)),
                           child: Text("Health & Safety Reports"),
                         ),
                       ],

@@ -1,4 +1,5 @@
-import "dart:convert" show jsonDecode;
+import "dart:async" show Timer;
+import "dart:convert" show jsonEncode;
 
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
@@ -14,6 +15,12 @@ import "package:smart_fridge/models/order_item.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/theme.dart";
 
+class OrderWithTokenExpiration {
+  const OrderWithTokenExpiration(this.order, this.accessTokenExpired);
+  final Order order;
+  final DateTime accessTokenExpired;
+}
+
 class DeliveryItemsPage extends StatefulWidget {
   const DeliveryItemsPage({super.key});
 
@@ -22,11 +29,74 @@ class DeliveryItemsPage extends StatefulWidget {
 }
 
 class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
-  // Get `Order` from route arguments
-  late final order = ModalRoute.of(context)?.settings.arguments as Order;
-  late final orderItems = (jsonDecode(order.itemList) as List)
-      .map((e) => OrderItem.fromJson(e))
-      .toList();
+  // Get `Order` and token expired date from route arguments
+  late final orderWithTokenExpiration =
+      ModalRoute.of(context)?.settings.arguments as OrderWithTokenExpiration;
+
+  late final order = orderWithTokenExpiration.order;
+  late final tokenExpiration = orderWithTokenExpiration.accessTokenExpired;
+  late final orderItems = OrderItem.fromJsonList(order.itemList);
+
+  int remainingTimeSecs = 0;
+
+  Timer? _timer;
+
+  void _updateRemainingTime(BuildContext context) {
+    if (remainingTimeSecs < 0) return;
+
+    setState(() {
+      remainingTimeSecs = tokenExpiration.difference(DateTime.now()).inSeconds;
+    });
+
+    if (remainingTimeSecs <= 0) {
+      // Access Token time expired
+      showDialog<bool>(
+        context: context,
+        // Make background just a little darker
+        barrierColor: Colors.black.withAlpha(64),
+        builder: (context) => AlertDialog(
+          title: Text("Oh no! Your access token just expired!"),
+          actions: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                ElevatedButton(
+                  onPressed: Navigator.of(context).pop,
+                  child: Text("Ok"),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ).then((_) {
+        // go back to validation page
+        if (context.mounted) {
+          Navigator.of(context).pop();
+        }
+      });
+
+      // Stop timer
+      _timer?.cancel();
+    }
+  }
+
+  String _getRemainingTimeStr() {
+    if (remainingTimeSecs <= 0) return "00:00";
+
+    final mins = remainingTimeSecs ~/ 60;
+    final secs = remainingTimeSecs % 60;
+    return "${mins.toString().padLeft(2, "0")}:${secs.toString().padLeft(2, "0")}";
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Update timer every 1 sec
+    _timer = Timer.periodic(Duration(seconds: 1), (timer) {
+      _updateRemainingTime(context);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +115,13 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
           child: SingleChildScrollView(
               child: Center(
                   child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 10),
+              child: Text(
+                "Remaining time token valid: ${_getRemainingTimeStr()}",
+                style: TextStyle(fontSize: 16),
+              ),
+            ),
             if (orderItems.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 100),
@@ -60,8 +137,8 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
             left: 10,
             child: ElevatedButton(
                 onPressed: () async {
-                  final anyDataNotCompleted =
-                      orderItems.any((i) => i.expiresOn == null);
+                  final anyDataNotCompleted = orderItems.any(
+                      (i) => i.expiresOn == null && i.amountDelivered != 0);
 
                   if (anyDataNotCompleted) {
                     InAppNotification.showMessage(context,
@@ -110,9 +187,12 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
 
                   final today = DateTime.now();
                   try {
+                    final deliveredItems = orderItems
+                        .where((i) => i.amountDelivered != 0)
+                        .toList();
+
                     // TODO: bad use of insert many as package we are using does not really supports it
-                    for (final orderItem
-                        in orderItems.where((i) => i.amountDelivered != 0)) {
+                    for (final orderItem in deliveredItems) {
                       final newFridgeItem = FridgeItem(
                         id: 0,
                         fridgeId: order.fridgeId,
@@ -136,10 +216,12 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
                       );
                     }
 
+                    final deliveredItemsStr = jsonEncode(deliveredItems);
                     final updatedOrder = Order(
                       id: order.id,
                       fridgeId: order.fridgeId,
                       itemList: order.itemList,
+                      deliveredItemList: deliveredItemsStr,
                       orderDate: order.orderDate,
                       deliveredDate: today,
                       driverId: order.driverId,
@@ -180,6 +262,12 @@ class _DeliveryItemsPageState extends State<DeliveryItemsPage> {
                 ])))
       ]))
     ]);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 }
 
@@ -232,8 +320,7 @@ class _DeliveryOrderItemWidgetState extends State<_DeliveryOrderItemWidget> {
                     style: TextStyle(fontSize: 16),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(
-                        left: 5, top: 10, right: 5, bottom: 5),
+                    padding: const EdgeInsets.all(5),
                     child: SizedBox(
                       width: 45,
                       height: 40,

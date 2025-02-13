@@ -1,7 +1,5 @@
-import "dart:convert";
 import "dart:math";
 
-import "package:crypto/crypto.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart" show Clipboard, ClipboardData;
 import "package:smart_fridge/database/db_where_stmt.dart";
@@ -47,6 +45,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
       id: order.id,
       fridgeId: order.fridgeId,
       itemList: order.itemList,
+      deliveredItemList: order.deliveredItemList,
       orderDate: order.orderDate,
       deliveredDate: order.deliveredDate,
       driverId: CacheStorage.userId!,
@@ -143,9 +142,9 @@ class _DriverDashboardState extends State<DriverDashboard> {
   }
 
   void _orderScreen(BuildContext context, Order order) {
-    final List<OrderItem> orderItems = (jsonDecode(order.itemList) as List)
-        .map((e) => OrderItem.fromJson(e))
-        .toList();
+    final List<OrderItem> orderItems = OrderItem.fromJsonList(order.itemList);
+    final List<OrderItem> orderItemsDelivered =
+        OrderItem.fromJsonList(order.deliveredItemList);
 
     showDialog(
       context: context,
@@ -159,10 +158,16 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text("Items:"),
-                  for (final orderItem in orderItems)
-                    Text(
-                        "${orderItem.name} ${orderItem.amount} ${orderItem.amountType}"),
+                  Text("Order Items:"),
+                  for (final item in orderItems)
+                    Text("${item.name} ${item.amount} ${item.amountType}"),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text("Delivered Items:"),
+                  ),
+                  for (final item in orderItemsDelivered)
+                    Text("${item.name} ${item.amount} ${item.amountType}"),
+                  if (orderItemsDelivered.isEmpty) Text("No Items Delivered.")
                 ]),
           ),
           actions: [
@@ -179,7 +184,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                           ? ElevatedButton(
                               onPressed: () async =>
                                   await _createAndSaveToken(context, order),
-                              child: Text("Copy Code &\nAccess Fridge"),
+                              child: Text("Access Fridge"),
                             )
                           : ElevatedButton(
                               onPressed: () async =>
@@ -230,7 +235,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     );
   }
 
-  Future<bool> _createAndSaveToken(BuildContext context, Order order) async {
+  Future<void> _createAndSaveToken(BuildContext context, Order order) async {
     final accessCode = await SmartDatabase.getData<FridgeAccessCode>({
       // FridgeAccessCode.orderId
       "OrderId": DbWhereStmt(
@@ -252,40 +257,51 @@ class _DriverDashboardState extends State<DriverDashboard> {
       ),
     });
 
-    if (accessCode.isNotEmpty) {
-      if (context.mounted) {
-        InAppNotification.showMessage(context,
-            msg: "Code has already been used", color: Colors.red);
-      }
-
-      return false;
-    }
+    final existingAccessCode = accessCode.firstOrNull;
+    final newAccessCode = existingAccessCode == null;
 
     _token = _generateRandomToken();
+    final validUntilTime = DateTime.now().add(Duration(seconds: 20));
 
-    final fridgeAccessCode = FridgeAccessCode(
-      id: 0,
-      fridgeId: order.fridgeId,
-      orderId: order.id,
-      accessCode: _token,
-      validUntil: DateTime.now().add(Duration(minutes: 10)),
-      driverId: CacheStorage.userId!,
-    );
+    var success = false;
+    if (newAccessCode) {
+      final fridgeAccessCode = FridgeAccessCode(
+        id: 0,
+        fridgeId: order.fridgeId,
+        orderId: order.id,
+        accessCode: _token,
+        validUntil: validUntilTime,
+        driverId: CacheStorage.userId!,
+      );
 
-    final success = await SmartDatabase.insertData(fridgeAccessCode) != null;
-    if (success) {
-      // Save in cache storage & clipboard
-      CacheStorage.driverCacheCodes[order.id] = _token;
-      Clipboard.setData(ClipboardData(text: _token));
+      success = await SmartDatabase.insertData(fridgeAccessCode) != null;
+    } else {
+      // If access code already existed - update it
+      final updatedAccessCode = FridgeAccessCode(
+        id: existingAccessCode.id,
+        fridgeId: existingAccessCode.fridgeId,
+        orderId: existingAccessCode.orderId,
+        accessCode: _token,
+        validUntil: validUntilTime,
+        driverId: existingAccessCode.driverId,
+      );
+      await SmartDatabase.updateData(updatedAccessCode);
+      success = true;
+    }
 
-      if (context.mounted) {
-        InAppNotification.showSuccessOrFailure(
-          context,
-          isSuccess: success,
-          successMsg: "Code saved",
-          failureMsg: "Unexpected Error when creating Fridge Access Code",
-        );
+    // Save in cache storage & clipboard
+    CacheStorage.driverCacheCodes[order.id] = _token;
+    Clipboard.setData(ClipboardData(text: _token));
 
+    if (context.mounted) {
+      InAppNotification.showSuccessOrFailure(
+        context,
+        isSuccess: success,
+        successMsg: "Code ${newAccessCode ? "Saved" : "Updated"}",
+        failureMsg: "Unexpected Error when creating Fridge Access Code",
+      );
+
+      if (success) {
         // Close the popup
         Navigator.of(context).pop();
 
@@ -297,8 +313,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
         if (orderDelivered == true) _loadOrders();
       }
     }
-
-    return success;
   }
 
   String _generateRandomToken() {
