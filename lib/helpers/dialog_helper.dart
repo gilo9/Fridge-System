@@ -41,6 +41,7 @@ class DialogHelper {
     BuildContext context,
     TextEditingController controller, {
     void Function(DateTime)? onSelected,
+    DateTime? initDate,
     DateTime? minDate,
     DateTime? maxDate,
   }) async {
@@ -53,7 +54,7 @@ class DialogHelper {
       context: context,
       barrierColor: Colors.transparent,
       initialEntryMode: DatePickerEntryMode.calendarOnly,
-      initialDate: prevDate ?? now,
+      initialDate: prevDate ?? initDate ?? now,
       firstDate: minDate ?? now,
       lastDate: maxDate ?? DateTime(2100),
     );

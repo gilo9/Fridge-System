@@ -161,13 +161,15 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   Text("Order Items:"),
                   for (final item in orderItems)
                     Text("${item.name} ${item.amount} ${item.amountType}"),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text("Delivered Items:"),
-                  ),
-                  for (final item in orderItemsDelivered)
-                    Text("${item.name} ${item.amount} ${item.amountType}"),
-                  if (orderItemsDelivered.isEmpty) Text("No Items Delivered.")
+                  if (order.status == OrderStatus.delivered) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text("Delivered Items:"),
+                    ),
+                    for (final item in orderItemsDelivered)
+                      Text("${item.name} ${item.amount} ${item.amountType}"),
+                    if (orderItemsDelivered.isEmpty) Text("No Items Delivered.")
+                  ]
                 ]),
           ),
           actions: [
@@ -261,7 +263,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     final newAccessCode = existingAccessCode == null;
 
     _token = _generateRandomToken();
-    final validUntilTime = DateTime.now().add(Duration(seconds: 20));
+    final validUntilTime = DateTime.now().add(Duration(minutes: 10));
 
     var success = false;
     if (newAccessCode) {

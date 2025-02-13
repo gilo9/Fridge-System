@@ -43,7 +43,7 @@ class Order extends BaseDbModel {
         "Id": id,
         "FridgeId": fridgeId,
         "ItemList": itemList,
-        "DeliveredItemList": itemList,
+        "DeliveredItemList": deliveredItemList,
         "OrderDate": DbConvert.getStrDate(orderDate),
         "DeliveredDate": DbConvert.getStrNullableDate(deliveredDate),
         "DriverId": driverId,
