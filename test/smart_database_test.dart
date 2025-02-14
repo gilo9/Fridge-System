@@ -108,8 +108,7 @@ void main() {
         ),
       });
 
-      expect:
-      () => (fridgeCheck == items);
+      expect (fridgeCheck.firstOrNull?.name == items.firstOrNull?.name, true);
     });
     test("No Where Clause", () async {
       expect(() async => await SmartDatabase.getData<Fridge>({}),
