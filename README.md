@@ -30,11 +30,12 @@ Git.
 `flutter pub get` - get the Flutter packages. \
 It will be done automatically anyway during `build/run` but recommended to be done prior to them.
 
-## Android
+## Platform independent
 ### Debug on a connected device/emulator
 `flutter run --dart-define=DB_IP=DatabaseServerIP`. \
 This command will launch a debug version on a conneted device.
 
+## Android
 ### Build .apk file for destribution
 `flutter build apk --release --dart-define=DB_IP=DatabaseServerIP`. \
 This command would build `.apk` file with `release` build. \

@@ -93,7 +93,8 @@ abstract class AppTheme {
       selectionHandleColor: Colors.blue.shade800,
     ),
     // Use `primary` elevated button style by default
-    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonStyle["colorBlind"]),
+    elevatedButtonTheme:
+        ElevatedButtonThemeData(style: buttonStyle["colorBlindPrimary"]),
     // Use White color as default background
     dialogTheme: DialogTheme(backgroundColor: Colors.white),
   );
@@ -110,6 +111,10 @@ abstract class AppTheme {
       side: BorderSide(color: Colors.green, width: 2),
       backgroundColor: Colors.white,
       foregroundColor: Colors.green,
+    ),
+    "colorBlindPrimary": ElevatedButton.styleFrom(
+      backgroundColor: Colors.lightBlue,
+      foregroundColor: Colors.white,
     ),
   };
 
@@ -140,8 +145,4 @@ abstract class AppTheme {
                 .createShader(Rect.fromLTWH(0, 0, s.width, s.height)),
         child: Icon(icon, size: size, color: iconColor),
       );
-
-
 }
-
-

@@ -1,7 +1,8 @@
 import "package:flutter/material.dart";
+import "package:provider/provider.dart";
 
 import "package:smart_fridge/theme.dart";
-import "package:smart_fridge/storage/cache_storage.dart";
+import "package:smart_fridge/helpers/theme_provider.dart";
 
 class AccessibilityPage extends StatefulWidget {
   const AccessibilityPage({super.key});
@@ -11,13 +12,10 @@ class AccessibilityPage extends StatefulWidget {
 }
 
 class AccessibilityPageState extends State<AccessibilityPage> {
-  bool isColorBlindMode = CacheStorage.colorBlindMode;
+  late final themeProvider = Provider.of<ThemeProvider>(context);
 
   void toggleColorBlindMode(bool value) {
-    setState(() {
-      isColorBlindMode = value;
-      CacheStorage.colorBlindMode = value;
-    });
+    themeProvider.toggleColorBlindMode(value);
   }
 
   @override
@@ -35,7 +33,7 @@ class AccessibilityPageState extends State<AccessibilityPage> {
               ListTile(
                 title: const Text("Color Blind Mode"),
                 trailing: Switch(
-                  value: isColorBlindMode,
+                  value: themeProvider.colorBlindMode,
                   onChanged: toggleColorBlindMode,
                   activeColor: Colors.green,
                 ),

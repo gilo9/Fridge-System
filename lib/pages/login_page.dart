@@ -101,7 +101,17 @@ class LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Login")),
+      appBar: AppBar(
+        title: const Text("Login"),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.settings_accessibility_rounded),
+            onPressed: () {
+              Navigator.of(context).pushNamed(Routes.accessibility);
+            },
+          )
+        ],
+      ),
       body: Padding(
         padding: EdgeInsets.only(left: 16, right: 16),
         child: SingleChildScrollView(

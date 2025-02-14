@@ -9,13 +9,9 @@ abstract class CacheStorage {
 
   // Other local data like logged user could also be stored here
 
-  // Preferences
-  static bool colorBlindMode = false;
-
   static void reset() {
     fridgeId = null;
     userId = null;
     driverCacheCodes.clear();
-    colorBlindMode = false;
   }
 }

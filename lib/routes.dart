@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:smart_fridge/pages/accessibility_page.dart";
 
 import "package:smart_fridge/pages/login_page.dart";
 import "package:smart_fridge/pages/register_page.dart";
@@ -26,6 +27,8 @@ abstract class Routes {
   static const fridgeItems = "/fridge-items-page";
   static const deliveryItems = "/delivery-items-page";
 
+  // Extra pages
+  static const accessibility = "/accessibility-page";
 
   ////
 
@@ -42,6 +45,9 @@ abstract class Routes {
     orders: (context) => const OrdersPage(),
     orderItems: (context) => const OrderItemsPage(),
     fridgeItems: (context) => const FridgeItemsPage(),
-    deliveryItems: (context) => const DeliveryItemsPage()
+    deliveryItems: (context) => const DeliveryItemsPage(),
+
+    // Extra pages
+    accessibility: (context) => const AccessibilityPage(),
   };
 }

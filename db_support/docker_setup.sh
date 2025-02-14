@@ -29,3 +29,8 @@ sudo docker start dbcon
 ### To Directly connect to the dababase:
 # sudo docker exec -it dbcon mysql -u root -p
 # * it will required password from creation step ("root" in this example case)
+
+### Setup tables schema from `db_support/tables.sql`:
+# sudo docker cp db_support/tables.sql dbcon:/tables.sql
+# sudo docker exec -it dbcon mysql -uroot -proot smart_fr_db
+# (inside dbcon shell) > source /tables.sql;
