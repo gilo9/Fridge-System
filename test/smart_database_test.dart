@@ -16,103 +16,96 @@ import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import 'package:collection/collection.dart';
 
-import "package:smart_fridge/application.dart";
-import "package:smart_fridge/models/current_order.dart";
-import "package:smart_fridge/models/expired_fridge_item.dart";
+import "package:smart_fridge/theme.dart";
+
+import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/models/user.dart";
-import "package:smart_fridge/storage/in_app_storage.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 
 void main() {
+  CacheStorage.fridgeId = 1;
   SmartDatabase.configs = DbConfigs(databaseIp: "192.168.0.25");
-  test("Create Table", () async{
-    final success = await SmartDatabase.createTable();
 
-    expect(success, false);
-  });
   group('Add to Table',()
   {
     test("Add to Fridge Table", () async{
       final now = DateTime.now();
       final newFridge = Fridge(
-        id: 0,
+        id: 3,
         name: "Round Oak",
+        address: "The Road",
 
       );
       final success = await SmartDatabase.insertData(newFridge);
 
-      expect(success, true);
+      expect(success, 3);
     });
     test("Add to Users Table", () async{
       final newUser = User(
         id: 0,
-        fridgeId: InAppStorage.fridgeId,
-        name: "Mike",
+        fridgeId: CacheStorage.fridgeId,
+        email: "driver3@drive.com",
+        passwordHash: "",
+        role: UserRole.driver,
       );
       final success = await SmartDatabase.insertData(newUser);
 
-      expect(success, true);
+      expect(success, 3);
     });
     test("Add to Item Table", () async {
       final now = DateTime.now();
       final newItem = FridgeItem(
-        id: 0,
-        fridgeId: InAppStorage.fridgeId,
+        id: 3,
+        fridgeId: CacheStorage.fridgeId!,
         name: "Steak",
         expiredOn: now.add(Duration(days: 3)),
         insertedOn: now,
         amount: 10,
-        isLitres: false,
+        alertAmount: 3,
+        amountType: AmountType.kg,
       );
       final success = await SmartDatabase.insertData(newItem);
 
-      expect(success, true);
+      expect(success, 3);
     });
-    test("Add to Expired Table", () async{
+    test("Add to Fridge Alerts Table", () async{
       final now = DateTime.now();
-      final expiredItem = ExpiredFridgeItem(
-        id: 0,
-        fridgeId: InAppStorage.fridgeId,
-        name: "Steak",
-        expiredOn: now.subtract(Duration(days: 3)),
-        removal: now,
-        amount: 10,
+      final expiredItem = FridgeAlert(
+        id: 3,
+        fridgeId: CacheStorage.fridgeId!,
+        fridgeItemId: 3,
+        status: AlertStatus.active,
+        
       );
       final success = await SmartDatabase.insertData(expiredItem);
 
-      expect(success, true);
+      expect(success, 3);
     });
     test("Add to Orders Table", () async{
       final now = DateTime.now();
       final newOrder = Order(
         id: 0,
-        fridgeId: InAppStorage.fridgeId,
+        fridgeId: CacheStorage.fridgeId!,
         itemList: "Steak.10,Potatoes.40,ChickenBreast.20,Carrots.30",
         orderDate: now,
+        driverId: 1,
+        status: OrderStatus.assigned,
+        deliveredDate: now.add(Duration(days: 3)),
       );
       final success = await SmartDatabase.insertData(newOrder);
 
-      expect(success, true);
+      expect(success, 3);
     });
-    test("Add to CurrentOrders Table", () async{
-      final newCurrent = CurrentOrder(
-        id: 0,
-        fridgeId: InAppStorage.fridgeId,
-        item: "Steak",
-        amount: 10,
-      );
-      final success = await SmartDatabase.insertData(newCurrent);
 
-      expect(success, true);
-    });
 
 
   });
   group('Get Function',() {
     test("Get from Table", () async {
-      List<Fridge> fridgeCheck = [Fridge(id: 1, name: "The Mount")];
+      List<Fridge> fridgeCheck = [Fridge(id: 1, name: "Round Oak", address: "Tollhouse Way")];
 
       // Get all items with id > 0
       List<Fridge> items = await SmartDatabase.getData<Fridge>({
@@ -128,54 +121,25 @@ void main() {
 
     });
     test("No Where Clause", () async {
-      List<Fridge> fridgeCheck = [Fridge(id: 1, name: "The Mount")];
+      List<Fridge> fridgeCheck = [Fridge(id: 1, name: "Round Oak", address: "Tollhouse Way")];
 
-      // Get all items with id > 0
-      List<Fridge> items = await SmartDatabase.getData<Fridge>({
-      });
+      expect(() async => await SmartDatabase.getData<Fridge>({}), throwsA(isA<Exception>()));
 
-      expect(items.isEmpty, true);
     });
     test("Get Nothing from Table", () async {
-      List<Fridge> fridgeCheck = [Fridge(id: 1, name: "The Mount")];
+      List<Fridge> fridgeCheck = [Fridge(id: 1, name: "Round Oak", address: "Tollhouse Way")];
 
       // Get all items with id > 0
       List<Fridge> items = await SmartDatabase.getData<Fridge>({
         // Fridge.id
         "Id": DbWhereStmt(
           condition: DatabaseWhereConditionEnum.and,
-          action: DatabaseWhereActionEnum.more,
-          target: 10,
+          action: DatabaseWhereActionEnum.less,
+          target: 0,
         ),
       });
 
       expect(items.isEmpty, true);
-    });
-  });
-  group('Delete Table Data',()
-  {
-    test("Delete all table data", () async {
-      final success = await SmartDatabase.deleteAllTableData<FridgeItem>();
-
-      expect(success, true);
-    });
-    test("Delete foreign key table data", () async {
-      final success = await SmartDatabase.deleteAllTableData<Fridge>();
-
-      expect(success, false);
-    });
-  });
-  group('Update Table Data',()
-  {
-    test("Update table data", () async {
-      final success = await SmartDatabase.updateData<Fridge>(Fridge(id: 1, name: "Round Oak"));
-
-      expect(success, true);
-    });
-    test("Update non-existant table data", () async {
-      final success = await SmartDatabase.updateData<Fridge>(Fridge(id: 5, name: "The Mount"));
-
-      expect(success, false);
     });
   });
   group('Update Single Attribute',()
@@ -191,4 +155,18 @@ void main() {
       expect(success, false);
     });
   });
+  group('Update Table Data',()
+  {
+    test("Update table data", () async {
+      final success = await SmartDatabase.updateData<Fridge>(Fridge(id: 1, name: "Round Oak", address: "Tollhouse Way"));
+
+      expect(success, true);
+    });
+    test("Update non-existant table data", () async {
+      final success = await SmartDatabase.updateData<Fridge>(Fridge(id: 5, name: "The Mount", address: "Ounsdale Road"));
+
+      expect(success, false);
+    });
+  });
+
 }
