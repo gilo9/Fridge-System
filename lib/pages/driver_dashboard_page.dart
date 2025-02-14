@@ -338,7 +338,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
         length: 3,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text("Orders"),
+            title: const Text("Driver Dashboard"),
             actions: [
               ElevatedButton(
                 onPressed: () async {

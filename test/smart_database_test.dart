@@ -17,32 +17,36 @@ import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/models/order.dart";
 
+// Currently to be performed on an empty database
 void main() {
+  const dbIp = String.fromEnvironment("DB_IP");
+
   CacheStorage.fridgeId = 1;
-  SmartDatabase.configs = DbConfigs(databaseIp: "192.168.0.25");
+  SmartDatabase.configs =
+      DbConfigs(databaseIp: dbIp.isNotEmpty ? dbIp : "192.168.0.25");
 
   group("Add to Table", () {
     test("Add to Fridge Table", () async {
       final newFridge = Fridge(
-        id: 3,
+        id: CacheStorage.fridgeId!,
         name: "Round Oak",
         address: "The Road",
       );
       final success = await SmartDatabase.insertData(newFridge);
 
-      expect(success, 3);
+      expect(success, 1);
     });
     test("Add to Users Table", () async {
       final newUser = User(
         id: 0,
-        fridgeId: CacheStorage.fridgeId,
+        fridgeId: CacheStorage.fridgeId!,
         email: "driver3@drive.com",
         passwordHash: "",
         role: UserRole.driver,
       );
       final success = await SmartDatabase.insertData(newUser);
 
-      expect(success, 3);
+      expect(success, 1);
     });
     test("Add to Item Table", () async {
       final now = DateTime.now();
@@ -85,7 +89,7 @@ void main() {
       );
       final success = await SmartDatabase.insertData(newOrder);
 
-      expect(success, 3);
+      expect(success, 1);
     });
   });
   group("Get Function", () {
@@ -108,19 +112,11 @@ void main() {
       () => (fridgeCheck == items);
     });
     test("No Where Clause", () async {
-      List<Fridge> fridgeCheck = [
-        Fridge(id: 1, name: "Round Oak", address: "Tollhouse Way")
-      ];
-
       expect(() async => await SmartDatabase.getData<Fridge>({}),
           throwsA(isA<Exception>()));
     });
     test("Get Nothing from Table", () async {
-      List<Fridge> fridgeCheck = [
-        Fridge(id: 1, name: "Round Oak", address: "Tollhouse Way")
-      ];
-
-      // Get all items with id > 0
+      // Get all items with id < 0
       List<Fridge> items = await SmartDatabase.getData<Fridge>({
         // Fridge.id
         "Id": DbWhereStmt(

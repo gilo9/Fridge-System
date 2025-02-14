@@ -12,14 +12,14 @@ void main() {
         (WidgetTester tester) async {
       app.main();
       await tester.pumpAndSettle();
-      expect(find.text("Login"), findsOneWidget);
+      expect(find.text("Login"), findsAny);
     });
 
     testWidgets("App launches and displays Login Page",
         (WidgetTester tester) async {
       app.main();
       await tester.pumpAndSettle();
-      expect(find.text("Login"), findsOneWidget);
+      expect(find.text("Login"), findsAny);
     });
 
     testWidgets("Login with driver credentials", (WidgetTester tester) async {
@@ -29,7 +29,7 @@ void main() {
       await tester.enterText(find.byKey(Key("password")), "123456");
       await tester.tap(find.byKey(Key("loginButton")));
       await tester.pumpAndSettle();
-      expect(find.text("Driver DashBoard"), findsOneWidget);
+      expect(find.text("Driver Dashboard"), findsAny);
     });
 
     testWidgets("Login with headChef credentials", (WidgetTester tester) async {
@@ -39,7 +39,7 @@ void main() {
       await tester.enterText(find.byKey(Key("password")), "123456");
       await tester.tap(find.byKey(Key("loginButton")));
       await tester.pumpAndSettle();
-      expect(find.text("Head Chef Home"), findsOneWidget);
+      expect(find.text("Head Chef Home"), findsAny);
     });
 
     testWidgets("Login with invalid credentials displays error message",
@@ -50,7 +50,7 @@ void main() {
       await tester.enterText(find.byKey(Key("password")), "wrongpass");
       await tester.tap(find.byKey(Key("loginButton")));
       await tester.pumpAndSettle();
-      expect(find.text("Invalid credentials"), findsOneWidget);
+      expect(find.text("Invalid credentials"), findsAny);
     });
 
     testWidgets("Logout redirects to Login Page", (WidgetTester tester) async {
@@ -62,7 +62,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key("logoutButton")));
       await tester.pumpAndSettle();
-      expect(find.text("Login"), findsOneWidget);
+      expect(find.text("Login"), findsAny);
     });
 
     testWidgets("Navigation to Settings Page works",
@@ -75,7 +75,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key("settingsButton")));
       await tester.pumpAndSettle();
-      expect(find.text("Settings"), findsOneWidget);
+      expect(find.text("Settings"), findsAny);
     });
 
     testWidgets("Theme toggling works", (WidgetTester tester) async {

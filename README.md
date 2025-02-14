@@ -39,3 +39,11 @@ This command will launch a debug version on a conneted device.
 `flutter build apk --release --dart-define=DB_IP=DatabaseServerIP`. \
 This command would build `.apk` file with `release` build. \
 `release` build prioritises memory and performance, but migth take a while to build.
+
+# Tests
+## Database test
+`flutter test --dart-define=DB_IP=DatabaseServerIP test/smart_database_test.dart`. \
+Pre-condition: Database must be setup, but empty. When not empty, some tests will not pass.
+
+## Integration test
+`flutter test --dart-define=DB_IP=172.16.17.156 test/integration_tests.dart`.
