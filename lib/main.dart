@@ -1,11 +1,11 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart" show SystemNavigator;
 
-import "package:smart_fridge/database/db_configs.dart";
-import "package:smart_fridge/database/smart_database.dart";
+import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/storage/cache_storage.dart";
-import "package:smart_fridge/theme.dart";
+import "package:smart_fridge/database/db_configs.dart";
+import "package:smart_fridge/database/smart_database.dart";
 
 void main() {
   // For how to provide database ip and other useful data check `README.md`

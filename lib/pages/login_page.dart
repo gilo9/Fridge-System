@@ -4,12 +4,12 @@ import "dart:io";
 import "package:crypto/crypto.dart" show sha256;
 import "package:flutter/material.dart";
 
-import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/theme.dart";
-import "package:smart_fridge/database/smart_database.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
-import "package:smart_fridge/storage/cache_storage.dart";
+import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
+import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/user.dart";
 
 class LoginPage extends StatefulWidget {

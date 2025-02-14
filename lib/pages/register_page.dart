@@ -3,14 +3,14 @@ import "dart:convert" show utf8;
 import "package:crypto/crypto.dart" show sha256;
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
-import "package:smart_fridge/custom_widgets/loader.dart";
-import "package:smart_fridge/database/db_where_stmt.dart";
 
+import "package:smart_fridge/theme.dart";
+import "package:smart_fridge/custom_widgets/loader.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge.dart";
 import "package:smart_fridge/models/user.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
-import "package:smart_fridge/theme.dart";
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});

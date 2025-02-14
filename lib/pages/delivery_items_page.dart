@@ -3,17 +3,17 @@ import "dart:convert" show jsonEncode;
 
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
-import "package:smart_fridge/custom_widgets/loader.dart";
-import "package:smart_fridge/database/smart_database.dart";
 
-import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
+import "package:smart_fridge/theme.dart";
 import "package:smart_fridge/helpers/dialog_helper.dart";
-import "package:smart_fridge/models/fridge_alert.dart";
+import "package:smart_fridge/custom_widgets/loader.dart";
+import "package:smart_fridge/custom_widgets/number_range_formatter.dart";
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge_item.dart";
+import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/models/order.dart";
 import "package:smart_fridge/models/order_item.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
-import "package:smart_fridge/theme.dart";
 
 class OrderWithTokenExpiration {
   const OrderWithTokenExpiration(this.order, this.accessTokenExpired);

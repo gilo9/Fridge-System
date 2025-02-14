@@ -1,14 +1,14 @@
 import "package:mysql_client/mysql_client.dart";
+
 import "package:smart_fridge/database/db_configs.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
-
 import "package:smart_fridge/models/base_db_model.dart";
 import "package:smart_fridge/models/fridge.dart";
-import "package:smart_fridge/models/fridge_access_code.dart";
 import "package:smart_fridge/models/user.dart";
 import "package:smart_fridge/models/fridge_item.dart";
 import "package:smart_fridge/models/fridge_alert.dart";
 import "package:smart_fridge/models/order.dart";
+import "package:smart_fridge/models/fridge_access_code.dart";
 
 // Smart database class
 // * If used properly, it has build-in SQL Injection Protection
@@ -20,8 +20,8 @@ abstract class SmartDatabase {
     User: "Users",
     FridgeItem: "FridgeItems",
     FridgeAlert: "FridgeAlerts",
-    FridgeAccessCode: "FridgeAccessCodes",
     Order: "Orders",
+    FridgeAccessCode: "FridgeAccessCodes",
   };
 
   // This is required because we cannot just do `T.fromDb(row)` :(
@@ -30,8 +30,8 @@ abstract class SmartDatabase {
     if (T == User) return User.fromDb(row) as T;
     if (T == FridgeItem) return FridgeItem.fromDb(row) as T;
     if (T == FridgeAlert) return FridgeAlert.fromDb(row) as T;
-    if (T == FridgeAccessCode) return FridgeAccessCode.fromDb(row) as T;
     if (T == Order) return Order.fromDb(row) as T;
+    if (T == FridgeAccessCode) return FridgeAccessCode.fromDb(row) as T;
 
     // Error case
     throw ArgumentError();

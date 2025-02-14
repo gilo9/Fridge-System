@@ -1,15 +1,15 @@
 import "package:flutter/material.dart";
-import "package:smart_fridge/pages/delivery_items_page.dart";
 
-import "package:smart_fridge/pages/driver_dashboard_page.dart";
-import "package:smart_fridge/pages/fridge_items_page.dart";
-import "package:smart_fridge/pages/head_chef_home_page.dart";
 import "package:smart_fridge/pages/login_page.dart";
 import "package:smart_fridge/pages/register_page.dart";
-import "package:smart_fridge/pages/verification_page.dart";
+import "package:smart_fridge/pages/head_chef_home_page.dart";
+import "package:smart_fridge/pages/fridge_items_page.dart";
 import "package:smart_fridge/pages/healthsafety_page.dart";
 import "package:smart_fridge/pages/orders_page.dart";
 import "package:smart_fridge/pages/order_items_page.dart";
+import "package:smart_fridge/pages/driver_dashboard_page.dart";
+import "package:smart_fridge/pages/verification_page.dart";
+import "package:smart_fridge/pages/delivery_items_page.dart";
 
 abstract class Routes {
   // Login & Register pages

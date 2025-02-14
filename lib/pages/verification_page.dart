@@ -1,13 +1,13 @@
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+
+import "package:smart_fridge/routes.dart";
+import "package:smart_fridge/pages/delivery_items_page.dart" show OrderWithTokenExpiration;
+import "package:smart_fridge/notifications/in_app_notification.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge_access_code.dart";
-import "package:smart_fridge/pages/delivery_items_page.dart";
-
-import "package:smart_fridge/routes.dart";
-import "package:smart_fridge/storage/cache_storage.dart";
-import "package:smart_fridge/notifications/in_app_notification.dart";
 import "package:smart_fridge/models/order.dart";
 
 class VerificationPage extends StatefulWidget {

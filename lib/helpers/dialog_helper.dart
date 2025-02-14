@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
-import "package:smart_fridge/helpers/date_helper.dart";
+
 import "package:smart_fridge/theme.dart";
+import "package:smart_fridge/helpers/date_helper.dart";
 
 class DialogHelper {
   static Future<void> logoutPopup(BuildContext context, bool didPop) async {

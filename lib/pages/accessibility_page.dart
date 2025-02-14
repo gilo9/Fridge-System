@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
-import "package:smart_fridge/storage/cache_storage.dart";
+
 import "package:smart_fridge/theme.dart";
+import "package:smart_fridge/storage/cache_storage.dart";
 
 class AccessibilityPage extends StatefulWidget {
   const AccessibilityPage({super.key});

@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:flutter/material.dart";
+
 import "package:smart_fridge/notifications/in_app_notification.dart";
 
 class FileHelper {
