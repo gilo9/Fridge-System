@@ -1,3 +1,5 @@
+import "dart:convert" show jsonDecode;
+
 import "package:smart_fridge/models/fridge_item.dart";
 
 // Will be used to add order items and fulfill orders.
@@ -42,5 +44,11 @@ class OrderItem {
       amount: json["Amount"],
       amountType: AmountType.fromStr(json["AmountType"]),
     );
+  }
+
+  static List<OrderItem> fromJsonList(String json) {
+    return json.isNotEmpty
+        ? (jsonDecode(json) as List).map((e) => OrderItem.fromJson(e)).toList()
+        : [];
   }
 }

@@ -28,8 +28,21 @@ class FileHelper {
       final file = File("$dowloadsDir/$fileName");
       final fileExisted = await file.exists();
 
-      // Write (/overwrite) into the file
-      await file.writeAsString(fileContent);
+      try {
+        // Write (/overwrite) into the file
+        await file.writeAsString(fileContent);
+      } on PathAccessException catch (e) {
+        if (context.mounted) {
+          InAppNotification.showMessage(
+            context,
+            msg:
+                "Error occured, likely due to new app version.\n`${e.message}`",
+            color: Colors.red,
+            duration: Duration(seconds: 3),
+          );
+        }
+        return;
+      }
 
       // Show success message
       if (context.mounted) {

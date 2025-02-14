@@ -1,5 +1,0 @@
-General support:
-    Do not forget to use `flutter pub get` command.
-
-How to connect database?
-    Run `flutter run --dart-define=DB_IP=172.16.17.156`

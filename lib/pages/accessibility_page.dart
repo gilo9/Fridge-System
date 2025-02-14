@@ -6,10 +6,10 @@ class AccessibilityPage extends StatefulWidget {
   const AccessibilityPage({super.key});
 
   @override
-  _AccessibilityPageState createState() => _AccessibilityPageState();
+  AccessibilityPageState createState() => AccessibilityPageState();
 }
 
-class _AccessibilityPageState extends State<AccessibilityPage> {
+class AccessibilityPageState extends State<AccessibilityPage> {
   bool isColorBlindMode = CacheStorage.colorBlindMode;
 
   void toggleColorBlindMode(bool value) {

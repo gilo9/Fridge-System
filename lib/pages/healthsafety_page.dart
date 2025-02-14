@@ -19,12 +19,12 @@ class HealthSafetyPage extends StatefulWidget {
 }
 
 class _HealthSafetyPageState extends State<HealthSafetyPage> {
-  final today = DateTime.now();
+  final maxDate = DateTime.now().subtract(Duration(days: 1));
   final minDate = DateTime.now().subtract(Duration(days: 365 * 10));
 
   final TextEditingController startDateController = TextEditingController();
-  final TextEditingController endDateController =
-      TextEditingController(text: DateHelper.dateToStr(DateTime.now()));
+  final TextEditingController endDateController = TextEditingController(
+      text: DateHelper.dateToStr(DateTime.now().subtract(Duration(days: 1))));
 
   bool isLoading = false;
   List<FridgeItem> historyItems = [];
@@ -131,8 +131,9 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
                     onTap: () => DialogHelper.selectDate(
                       context,
                       startDateController,
+                      initDate: maxDate,
                       minDate: minDate,
-                      maxDate: today,
+                      maxDate: maxDate,
                     ),
                   ),
                   SizedBox(height: 20),
@@ -146,8 +147,9 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
                     onTap: () => DialogHelper.selectDate(
                       context,
                       endDateController,
+                      initDate: maxDate,
                       minDate: minDate,
-                      maxDate: today,
+                      maxDate: maxDate,
                     ),
                   ),
                   Padding(
@@ -169,10 +171,13 @@ class _HealthSafetyPageState extends State<HealthSafetyPage> {
                             children: [
                               ElevatedButton(
                                 onPressed: () {
-                                  final fileContent = historyItems
+                                  final expiredItemsListStr = historyItems
                                       .map((o) =>
-                                          "${o.name} ${o.amount} ${o.amountType}")
+                                          "${o.name} ${o.amount} ${o.amountType} on ${DateHelper.dateToStr(o.expiredOn)}")
                                       .join("\n");
+
+                                  final fileContent =
+                                      "Expired Items:\n$expiredItemsListStr";
 
                                   FileHelper.dowloadFile(
                                     context,

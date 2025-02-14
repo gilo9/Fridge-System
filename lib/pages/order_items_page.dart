@@ -201,6 +201,7 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
                       id: 0,
                       fridgeId: CacheStorage.fridgeId!,
                       itemList: itemListStr,
+                      deliveredItemList: "",
                       orderDate: DateTime.now(),
                       deliveredDate: null,
                       driverId: null,
@@ -223,6 +224,7 @@ class _OrderItemsPageState extends State<OrderItemsPage> {
                     }
 
                     if (context.mounted) {
+                      loader.hide(context);
                       InAppNotification.showSuccessOrFailure(
                         context,
                         isSuccess: success,

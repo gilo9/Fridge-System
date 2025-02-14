@@ -16,15 +16,13 @@ class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
-  _LoginPageState createState() => _LoginPageState();
+  LoginPageState createState() => LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class LoginPageState extends State<LoginPage> {
   final formKey = GlobalKey<FormState>();
-  final TextEditingController emailController =
-      TextEditingController(text: "driver@driver.com");
-  final TextEditingController passwordController =
-      TextEditingController(text: "123456");
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   Future<void> login(BuildContext context) async {
     if (!formKey.currentState!.validate()) return;
@@ -92,7 +90,7 @@ class _LoginPageState extends State<LoginPage> {
       if (context.mounted) {
         InAppNotification.showMessage(
           context,
-          msg: "Database not connected",
+          msg: "Database not connected: ${e.message}",
           color: Colors.red,
           duration: Duration(seconds: 2),
         );

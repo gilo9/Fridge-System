@@ -3,6 +3,7 @@ import "package:flutter/services.dart";
 import "package:smart_fridge/database/db_where_stmt.dart";
 import "package:smart_fridge/database/smart_database.dart";
 import "package:smart_fridge/models/fridge_access_code.dart";
+import "package:smart_fridge/pages/delivery_items_page.dart";
 
 import "package:smart_fridge/routes.dart";
 import "package:smart_fridge/storage/cache_storage.dart";
@@ -69,7 +70,7 @@ class _VerificationPageState extends State<VerificationPage> {
     }
   }
 
-  Future<String?> getCode(BuildContext context) async {
+  Future<FridgeAccessCode?> getCode(BuildContext context) async {
     final accessCodes = await SmartDatabase.getData<FridgeAccessCode>({
       // FridgeAccessCode.orderId
       "OrderId": DbWhereStmt(
@@ -91,15 +92,7 @@ class _VerificationPageState extends State<VerificationPage> {
       ),
     });
 
-    final code = accessCodes.firstOrNull;
-    // Code not found
-    if (code == null) return null;
-
-    // Code not valid anymore
-    if (code.validUntil.isBefore(DateTime.now())) return null;
-
-    // Valid code
-    return code.accessCode;
+    return accessCodes.firstOrNull;
   }
 
   void _updateInput() {
@@ -160,12 +153,17 @@ class _VerificationPageState extends State<VerificationPage> {
               ),
               ElevatedButton(
                 onPressed: () async {
-                  final success = inputText == await getCode(context);
+                  final code = await getCode(context);
+                  final success = code != null &&
+                      code.validUntil.isAfter(DateTime.now()) &&
+                      inputText == code.accessCode;
+
                   if (!context.mounted) return;
 
                   if (success) {
-                    Navigator.of(context)
-                        .pushNamed(Routes.deliveryItems, arguments: order);
+                    Navigator.of(context).pushNamed(Routes.deliveryItems,
+                        arguments:
+                            OrderWithTokenExpiration(order, code.validUntil));
                   } else {
                     InAppNotification.showMessage(
                       context,

@@ -13,10 +13,10 @@ class InAppNotificationWidget extends StatefulWidget {
   final Widget child;
 
   @override
-  _InAppNotificationWidgetState createState() => _InAppNotificationWidgetState();
+  InAppNotificationWidgetState createState() => InAppNotificationWidgetState();
 }
 
-class _InAppNotificationWidgetState extends State<InAppNotificationWidget> {
+class InAppNotificationWidgetState extends State<InAppNotificationWidget> {
   double opacity = 0;
 
   @override
